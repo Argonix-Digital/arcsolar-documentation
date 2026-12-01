@@ -48,6 +48,14 @@ There are two ways to add a meeting:
 - **Choose meeting time** opens your team's live calendar. Pick a **Meeting type**, select a free block, then **Use this time**. This books the appointment for the rep. Other appointments only show as **Busy**.
 - **Or enter a date and time manually** saves a requested time only. It is **not** a confirmed booking. Your team still needs to confirm it.
 
+When the form also assigns a rep, a requested time is treated as a call to make:
+
+- The rep is told **Call assigned lead**, with the requested time, through their **Newly assigned leads** notifications. If their **Appointments** notifications include SMS, they get a text too.
+- A follow-up task to call the customer is due at that time, with reminders 24 hours and 30 minutes before.
+- The time shows on the rep's [Calendar](/delivery/calendar#requested-call-times) as a requested call.
+
+The customer isn't sent anything.
+
 <Frame caption="Book an appointment. Free blocks show start times for the next 28 days. Sample data.">
   <img src="/images/v2/intake-calendar.png" alt="The Book an appointment calendar with meeting type, timezone and a week of free blocks for each rep." />
 </Frame>

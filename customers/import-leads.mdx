@@ -3,7 +3,7 @@ icon: "file-csv"
 sidebarTitle: "Import leads from a CSV"
 keywords: ["import","csv","bulk import","upload leads","spreadsheet","customer records","migrate"]
 title: "Import leads from a CSV"
-description: "Add up to 500 leads at once from a spreadsheet."
+description: "Add up to 2,000 leads at once from a spreadsheet."
 ---
 
 import { NextGuide } from "/snippets/docs-visuals.jsx";
@@ -45,10 +45,12 @@ You only see this option if your role can create customers.
     If your workspace sells under more than one brand, pick one in **Selling brand for new opportunities**. You can also choose **Leave unallocated**.
   </Step>
   <Step title="Upload the file">
-    Choose your file under **CSV file**. ArcSolar checks it straight away. If it shows **Fix the CSV before importing**, fix the listed rows and upload again.
+    Choose your file under **CSV file**. ArcSolar checks it straight away. If it shows **Fix the CSV before importing**, fix the file and upload again. Rows with errors are listed, and you can select **Download rows with errors**. The other rows can still be imported.
   </Step>
   <Step title="Import">
-    Select **Import N leads**. New leads appear in the Pipeline.
+    Select **Import N leads**. If some rows have errors, the button reads **Import N valid rows, skip M**. A progress bar shows while the leads are added. New leads appear in the Pipeline.
+
+    When it finishes, you see what was created, what already existed and what wasn't imported. Select **Download report** to keep a copy. If the import stops part way, select **Retry import** to carry on from where it stopped.
   </Step>
 </Steps>
 
@@ -61,7 +63,7 @@ Every column in the template must be in your file, even if you leave some cells 
 | `first_name` | Yes | Customer's first name |
 | `last_name` | No | Customer's last name |
 | `email` | One of these | A valid email address |
-| `phone` | One of these | Australian mobile, such as `0412345678` |
+| `phone` | One of these | An Australian mobile or landline with its area code, or a 13, 1300 or 1800 number, such as `0412345678` or `08 8584 9188` |
 | `address_line_1` | If adding an address | Street address |
 | `address_line_2` | No | Unit, level or building |
 | `suburb` | If adding an address | Suburb |
@@ -80,8 +82,8 @@ Every column in the template must be in your file, even if you leave some cells 
 
 ## Limits
 
-- Up to **500 leads** per file.
-- File size up to **750 KB**.
+- Up to **2,000 leads** per file.
+- File size up to **3 MB**.
 - Split bigger lists into several files.
 
 ## What happens to duplicates
@@ -105,7 +107,7 @@ See [Roles and permissions](/setup/roles).
 | --- | --- |
 | **Missing headers** | Re-download the template and copy your data into it |
 | **Unsupported headers** | Delete extra columns or rename them to match the template |
-| **Enter a valid Australian mobile number** | Use 10 digits starting with `04` |
+| **Enter a valid Australian phone number** | Use a mobile, a landline with its area code, or a 13, 1300 or 1800 number. Premium 19xx numbers aren't accepted |
 | **Use a four-digit Australian postcode** | Remove spaces or letters |
 | **Lead source "…" was not found** | Use a lead source name exactly as it appears in ArcSolar, or leave it blank |
 | **Assigned user "…" was not found** | Use the person's name exactly as it appears in **Team**, or leave it blank |

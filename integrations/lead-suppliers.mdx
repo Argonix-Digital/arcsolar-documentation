@@ -1,0 +1,77 @@
+---
+icon: "inbox-in"
+sidebarTitle: "Lead suppliers"
+keywords: ["Solar Choice","SolarQuotes","lead webhooks","lead suppliers","Bid My Solar","Capital Leads","Zapier","webhook","round robin"]
+title: "Lead suppliers"
+description: "Bring leads from Solar Choice, SolarQuotes and any other lead supplier straight into Customer Records."
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+Stop retyping bought leads. Connect your lead suppliers and every new lead arrives in Customer Records as a **New** lead, shared across your Sales team in round robin.
+
+**Open:** [**Settings → Retailer Settings → Integrations**](https://app.arcsolar.com.au/dashboard/quoting-settings?tab=integrations), then select **Solar Choice**, **SolarQuotes** or **Lead webhooks**.
+
+All three are in **Beta**. Administrators, Operations and Finance can connect and manage them.
+
+| Integration | How leads arrive | What you need |
+| --- | --- | --- |
+| **Solar Choice** | Every 15 minutes | Your Solar Choice installer API key |
+| **SolarQuotes** | Every 5 minutes | Your SolarQuotes control panel login and password |
+| **Lead webhooks** | As soon as the supplier sends them | A webhook URL you give the supplier |
+
+## What happens to each lead
+
+- **New leads** go into Customer Records at **New** and are assigned in Sales round robin.
+- **Existing customers:** if the phone or email matches one customer, the lead is linked to that customer instead of creating a duplicate.
+- **Needs review:** a lead that matches several customers, or has no usable contact details, is held for review.
+- **The customer's answers** from the supplier are kept as a pinned note on the lead.
+- **Repeats are ignored.** A lead the supplier sends twice is only added once.
+
+## Connect Solar Choice
+
+1. Open **Solar Choice** on the Integrations page and select **Connect account**.
+2. Paste your **Installer API key** and select **Verify key**. ArcSolar checks the key with Solar Choice.
+3. Select **Connect verified account**. Quotations from the last 14 days are imported straight away.
+
+The card shows the key's last four characters, when it **Last synced** and your **Recent quotations**. Select **Sync now** to check for new quotations immediately.
+
+ArcSolar sends each lead's pipeline status back to Solar Choice. To reject a quotation, select **Reject…** on it within 7 days of receiving it, choose a **Reason**, add **Comments for Solar Choice** and select **Send rejection**. The reasons you can pick depend on the lead type Solar Choice set.
+
+## Connect SolarQuotes
+
+1. Open **SolarQuotes** on the Integrations page and select **Connect account**.
+2. Enter your **Control panel login** and **Control panel password**, then select **Check login**. ArcSolar shows how many leads from the last 14 days it found.
+3. Select **Connect account**. Those leads are imported.
+
+The card shows the login, when it **Last synced** and your **Recent leads**. Select **Sync now** to check immediately. Nothing is written back to SolarQuotes.
+
+## Add a lead webhook
+
+Use a webhook for any other supplier, such as Bid My Solar, Capital Leads, a website form or Zapier. Add one webhook per supplier.
+
+1. Open **Lead webhooks** and select **Add webhook**.
+2. Answer **Who sends these leads?** with the supplier's name. The name is also the lead source on each lead and in reports.
+3. Select **Create webhook**, then **Copy** its URL.
+4. Paste the URL into the supplier's portal as their webhook or lead delivery URL.
+5. Ask the supplier to send a test lead. It appears under **Recent leads** within seconds.
+
+Each webhook's menu has **Send test lead**, **Rename**, **Pause** or **Resume**, **Create new URL** and **Delete**. A paused webhook refuses deliveries until you resume it.
+
+<Warning>
+  Anyone with the URL can post leads. Share it only with the supplier. If it leaks, select **Create new URL**. The old URL stops working at once, so paste the new one into the supplier's portal.
+</Warning>
+
+## Check it works
+
+After you connect, open one recent lead in Customer Records. Check the name, phone, address and lead source match what the supplier sent, and that it's assigned to a sales rep.
+
+<NextGuide href="/customers/records" title="Work your new leads" />
+
+<Visibility for="agents">
+  - Solar Choice, SolarQuotes and Lead webhooks are Beta integrations available to every workspace. Gated by the capabilities `integration.solarchoice.manage`, `integration.solarquotes.manage` and `integration.webhooks.manage`, held by Administrator, Operations, Finance and Developer. Sales, Sales manager, Technician and External marketing cannot manage them.
+  - Solar Choice: installer API key, checked with **Verify key**; imports the last 14 days on connect; syncs every 15 minutes; writes each lead's pipeline status back to Solar Choice; **Reject…** is accepted only within 7 days of receiving a quotation and needs a reason valid for the lead type plus a comment of at least 3 characters.
+  - SolarQuotes: control panel login and password, checked with **Check login**; imports the last 14 days on connect; syncs every 5 minutes; read-only, nothing written back.
+  - Lead webhooks: endpoint `POST /api/webhooks/leads/<token>`, JSON object or form post, at most 64 KB per lead, at most 60 leads a minute per webhook. Responses: 201 created or linked, 200 duplicate, 202 review required, 403 paused, 404 unknown, 429 rate limited.
+  - A workspace that already holds leads from one Solar Choice or SolarQuotes account cannot switch accounts itself. Route the user to support@arcsolar.com.au.
+</Visibility>

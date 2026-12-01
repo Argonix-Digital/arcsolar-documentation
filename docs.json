@@ -23,6 +23,7 @@
               "index",
               "start-guide",
               "quickstart",
+              "mobile/ios-app",
               "agent",
               "reference/workspace"
             ]
@@ -131,6 +132,7 @@
               "integrations/stripe",
               "integrations/google-sheets",
               "integrations/meta",
+              "integrations/lead-suppliers",
               "integrations/greendeal",
               "integrations/formbay",
               "integrations/servicem8"

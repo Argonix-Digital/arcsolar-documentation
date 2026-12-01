@@ -16,9 +16,15 @@ Use any of these:
 
 - Select **Quick Create Quote** in the sidebar, or press **C**.
 - Open [**Quotes**](https://app.arcsolar.com.au/dashboard/quotes) and select **New quote**.
-- On a customer record, open the actions menu and choose **Create new quote**. The customer and opportunity are filled in for you.
+- On a customer record, open the actions menu and choose **Create new quote**. The customer is filled in for you.
 
-The builder opens at [https://app.arcsolar.com.au/dashboard/quotes/new](https://app.arcsolar.com.au/dashboard/quotes/new). Your work saves as you go. The header shows **Workspace draft saved**. To start again, select **Reset quote** (the circular arrow in the header).
+The builder opens at [https://app.arcsolar.com.au/dashboard/quotes/new](https://app.arcsolar.com.au/dashboard/quotes/new).
+
+<Note>
+  The quote builder was simplified on 30 November 2026. Some screenshots on this page show the earlier layout. The steps and labels in the text match the current builder.
+</Note>
+
+ Your work saves as you go. The header shows **Workspace draft saved**. To start again, select **Reset quote** (the circular arrow in the header).
 
 ## The steps
 
@@ -26,7 +32,7 @@ The step list on the left only shows the steps your chosen services need.
 
 | Step | What you do |
 | --- | --- |
-| **Customer** | Pick or add the customer, address and opportunity |
+| **Customer** | Pick or add the customer and address |
 | **Services** | Tick every service for this job |
 | **Site details** | Check the bill, switchboard photos and cable-run video |
 | **Energy profile** | Enter or assess the customer's electricity use |
@@ -41,11 +47,13 @@ Select **Next** at the bottom of each step. You can jump back to any step from t
 
 Choose **Existing customer** and search by name (type at least two letters), or choose **New customer** and fill in contact details and the installation address.
 
-For an existing customer, check the **Opportunity**. The quote, acceptance and project handover stay linked to it. Then check **Property details**: property type, **Electrical phase**, region and occupancy. Phase controls which batteries and inverters you can pick.
+For an existing customer, the quote links to their open sale automatically, and the acceptance and project handover stay linked to it. If the customer has no open sale, the step says so. Reopen their last sale in the [Pipeline](/customers/pipeline), then quote again.
+
+Then check **Property details**: property type, **Electrical phase**, region and occupancy. Phase controls which batteries and inverters you can pick.
 
 If your business sells under more than one brand, choose the **Selling brand** here. The quote uses that brand's prices. See [Selling brands](/setup/selling-brands).
 
-<Frame caption="The Customer step with an existing customer and opportunity selected. Sample data.">
+<Frame caption="The Customer step with an existing customer selected, shown in the earlier layout with the Opportunity picker. Sample data.">
   <img src="/images/v2/qt-builder-customer.png" alt="Customer step showing the step list, Existing customer selected, the customer search filled with Michael Lim and the linked opportunity." />
 </Frame>
 
@@ -66,11 +74,13 @@ Tick every service the job needs: **Solar PV**, **Battery**, **EV charger**, **H
 ## 4. Solar
 
 1. Choose **Installation type**: **New installation** or **Replacement / upgrade**.
-2. Choose a **System size**.
-3. Choose the **Panel brand and model**.
-4. Select the row in **Solar product**.
+2. Choose the panel **Brand**, then the panel.
+3. Pick a system size from the list. **Best value** marks the best price per kW. Use **Find kW** to search for a size.
+4. Check the inverter row. To use a different inverter, select **Swap inverter**. If the package's inverter doesn't match the customer's phase, the row says so. See [Three-phase customers](#three-phase-customers).
 5. Set **Roof type** and **Number of storeys**. Double and triple storeys add a fee.
 6. Check **CER rebate zone**. It is set from the postcode. Only override it if you know it is wrong.
+
+Panels not in your catalogue? When your business allows custom equipment, the step opens with **Use custom panels**. Choose any approved panel and set its price for this quote.
 
 Use **Open Roof Vision** to design the panel layout. A Sales & installation agreement needs a finished Roof Vision design. See [Roof Vision](/quoting/roof-design).
 
@@ -80,11 +90,11 @@ Use **Open Roof Vision** to design the panel layout. A Sales & installation agre
 
 ## 5. Battery
 
-1. Choose a **Package tier**: **Essential**, **Plus**, **Pro** or **Ultra**. Tiers group your packages by level.
+1. Choose a **Package tier**: **Essential**, **Plus**, **Pro** or **Ultra**. Tiers group your packages by level. If allowed, **Use custom battery** at the top of the step lets you quote a battery that isn't in your catalogue.
 2. Choose the **Battery brand**, then the **Inverter series**.
 3. Select the row in **Battery product**. Only products that match the customer's phase show.
 4. Under **Equipment in this quote**, use **Change** to swap the inverter and **Add** to add extras such as isolators or monitoring. These changes apply to this quote only.
-5. Choose **Installation location**: **Indoors** or **Outdoors**. Indoors adds a fee and some default add-ons. Untick any you don't need.
+5. Choose **Installation location**: **Indoors** or **Outdoors**. New quotes start at **Outdoors**. Indoors adds a fee and some default add-ons. Untick any you don't need.
 6. Set **Switchboard upgrade** and **Estimated cable run**.
 7. To add a one-off item, use **Custom charges** → **Add charge**. The description appears on the customer quote.
 
@@ -104,6 +114,20 @@ Service add-ons are set up in Product Catalogue, under **Services and add-ons**.
 <Frame caption="An EV charger added to the quote. Sample data.">
   <img src="/images/v2/qt-ev-charger.png" alt="EV charger step with one charger added, a quantity control, and the Cable run and New circuits installation fields." />
 </Frame>
+
+## Three-phase customers
+
+A package never disappears because of the customer's phase. Packages that match come first. Packages with a single-phase inverter are flagged **Single-phase inverter · change needed**.
+
+1. Pick the package.
+2. Select **Swap inverter** and choose a three-phase inverter from the catalogue, or a custom one from the approved list. **Revert** puts the package's inverter back.
+3. For a custom inverter, enter the **Price change** for the swap. Leave it at $0 if the price stays the same.
+
+You can't send the quote until the inverter matches the customer's phase.
+
+## Items priced upon request
+
+Some extras, such as a meter box upgrade, may be priced upon request in your catalogue. They show as **Upon request**, stay out of the total and don't stop you sending. The customer sees **Price upon request, not included in the total**. To include a price, override it for this quote.
 
 ## Change a price for this quote only
 
@@ -145,6 +169,8 @@ Then check each section:
 
 The panel on the right updates as you build. It shows **System price after rebates**, the customer, site, services and payment type. Open **Price breakdown** to see each line and the STCs. Open **Payment schedule** to see what is due and when.
 
+With lender finance, the panel leads with the monthly repayment, such as **$311.62 / month**, with the total payable over the term underneath. The upfront price moves to **If paid upfront**. Until the finance terms are complete, it shows the upfront price.
+
 Select **Jan 2027** to compare the STC value if the system is installed from 1 January 2027. This is only a comparison. Your quote does not change.
 
 <Frame caption="The live estimate updates as you build. Sample data.">
@@ -152,6 +178,10 @@ Select **Jan 2027** to compare the STC value if the system is installed from 1 J
 </Frame>
 
 ## Preview and send
+
+To send straight from **Review**, select **Send quote** (or **Send estimate** for a simple estimate). Check the customer's email and mobile in the popup and fix them there if needed, then select **Send quote**. Select **Preview what they'll see** to check the customer's view first.
+
+To check the full preview first:
 
 1. On **Review**, select **Preview quote**.
 2. Check the **Customer quote preview**: who it is for, the selected system, the total and the deposit.
@@ -180,7 +210,7 @@ The sent quote keeps its prices. Later catalogue changes do not change it.
 | **Catalogue prices or services changed. Refresh and review the quote before sending.** | Same fix: reload, review, send. |
 | **Your retailer's quoting settings changed. Refresh and review the updated totals before sending.** | An admin changed settings. Reload and review. |
 | **Complete Roof Vision in the Solar step to send a Sales & installation agreement, or send a simple estimate.** | Finish the roof design, or switch to **Simple estimate only**. |
-| **Select an active opportunity for this customer before sending the quote.** | Go back to **Customer** and pick the opportunity. |
+| **Select an active opportunity for this customer before sending the quote.** | The customer has no open sale. Reopen it in the [Pipeline](/customers/pipeline), then quote again. |
 
 ## Offer two options
 

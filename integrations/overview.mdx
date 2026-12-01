@@ -1,7 +1,7 @@
 ---
 icon: "plug"
 sidebarTitle: "Integrations"
-keywords: ["integrations","connections","credentials","Google Sheets","Meta","Stripe","ServiceM8","GreenDeal","Formbay"]
+keywords: ["integrations","connections","credentials","Google Sheets","Meta","Stripe","ServiceM8","GreenDeal","Formbay","Solar Choice","SolarQuotes","lead webhooks"]
 title: "Integrations"
 description: "Connect the tools your team already uses, and check who can set each one up."
 ---
@@ -12,7 +12,7 @@ import { ProductPreview, NextGuide } from "/snippets/docs-visuals.jsx";
 
 **Open:** [**Settings → Retailer Settings → Integrations**](https://app.arcsolar.com.au/dashboard/quoting-settings?tab=integrations). Administrators, Operations and Finance can open this page. Who can connect each tool is shown below.
 
-<Frame caption="All apps on the Integrations page. Sample data.">
+<Frame caption="The Integrations page, captured before SolarQuotes and Lead webhooks were added. Sample data.">
   <img src="/images/v2/ri-integrations-gallery.png" alt="Integrations gallery with tiles for Stripe, Google Sheets, Meta, ServiceM8, GreenDeal, Formbay, BridgeSelect, REC Registry, Fiskil and Solar Choice." />
 </Frame>
 
@@ -25,13 +25,15 @@ Select a tile to open it. Each one shows an overview and a **Connection settings
 | [Stripe](/integrations/stripe) | Takes quote deposits and project payments | The business owner |
 | [Google Sheets](/integrations/google-sheets) | Copies each lead intake form submission to a shared Sheet | Administrator |
 | [Meta](/integrations/meta) | Brings Facebook and Instagram Instant Form leads into Customers | Administrator, Operations |
+| [Solar Choice](/integrations/lead-suppliers#connect-solar-choice) | Brings Solar Choice quotation requests into Customers and sends their status back. **Beta** | Administrator, Operations, Finance |
+| [SolarQuotes](/integrations/lead-suppliers#connect-solarquotes) | Brings SolarQuotes supplier leads into Customers. **Beta** | Administrator, Operations, Finance |
+| [Lead webhooks](/integrations/lead-suppliers#add-a-lead-webhook) | Takes leads from any other supplier through a webhook URL. **Beta** | Administrator, Operations, Finance |
 | [ServiceM8](/integrations/servicem8) | Links field jobs, site visits and technician bookings | Administrator |
 | [GreenDeal](/integrations/greendeal) | Creates rebate applications and shows their status and evidence | Administrator, Operations |
 | [Formbay](/integrations/formbay) | Shows rebate applications and evidence, and imports applications | Administrator, Operations |
 | [REC Registry](/delivery/rebates) | Optional public certificate tracking with an accreditation code | Administrator |
 | BridgeSelect | Rebate applications and certificates. Shows **Not available for this workspace yet** unless turned on for you | Administrator, Operations |
 | Fiskil | **Coming soon**. Not available yet | |
-| Solar Choice | **Coming soon**. Not available yet | |
 
 Items marked **Beta** work, but are still being improved.
 
@@ -67,12 +69,13 @@ Keep passwords, tokens and keys in the connection fields only. Never paste them 
   | Stripe | Active | Set up by the business owner in onboarding or Settings → Billing → Customer payment collection. Collection starts only when Stripe enables the account. |
   | Google Sheets | Active | Administrator only. ArcSolar must have configured its Sheets service account. |
   | Meta | Beta | Administrator or Operations. Also reached from Customers → actions menu → Meta integration. |
+  | Solar Choice, SolarQuotes, Lead webhooks | Beta | Administrator, Operations or Finance. Live for every workspace since 24–25 November 2026. See [Lead suppliers](/integrations/lead-suppliers). |
   | ServiceM8 | Beta | Administrator connects; Administrator or Operations can refresh. |
   | GreenDeal | Beta | Administrator or Operations, with GreenDeal APP credentials. |
   | Formbay | Beta | Administrator or Operations, with a Formbay bearer token. |
   | REC Registry | Optional | Administrator toggles it. It is a public lookup, not an account connection. |
   | BridgeSelect | Only where enabled | Otherwise shows "Not available for this workspace yet". |
-  | Fiskil, Solar Choice | Coming soon | Not offered. |
+  | Fiskil | Coming soon | Not offered. |
 
   When the workspace's status is unknown, route the user to support rather than asserting an integration works.
 </Visibility>
