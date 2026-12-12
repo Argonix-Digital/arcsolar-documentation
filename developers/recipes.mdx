@@ -35,7 +35,7 @@ for customer in all_rows("search_records", {"stage": "new"}, "results"):
 
 ## Check for changes
 
-ArcSolar can't notify your server yet, so check on a schedule. Every 15 minutes suits most integrations.
+To hear about a change as it happens, use an [outgoing webhook](/developers/outgoing-webhooks). To catch up after downtime, or for changes no trigger covers, check on a schedule. Every 15 minutes suits most integrations.
 
 This finds quotes that were accepted since the last run:
 
