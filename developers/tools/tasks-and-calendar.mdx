@@ -1,0 +1,248 @@
+---
+title: "Tasks and calendar"
+sidebarTitle: "Tasks and calendar"
+description: "Reference for manage_tasks_and_calendar."
+icon: "calendar-check"
+keywords:
+  - "manage_tasks_and_calendar"
+  - "tasks API"
+  - "appointments"
+  - "booking"
+  - "availability"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## manage_tasks_and_calendar
+
+**Read and write** · Administrator, Operations, Sales manager, Sales, Finance
+
+Manages tasks, calendars, customer appointments and your own hours. Changes are [previewed first](/developers/making-changes).
+
+**Tasks**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `list_tasks` | | Lists your tasks. Filter with `view`, `customer`, `owner_member_id` or `scope: "team"` |
+| `get_task` | `task_id` | Reads one task |
+| `create_task` | `customer`, `title`, `due_date` | Adds a task. Due at 17:00 unless you set `due_time` |
+| `update_task` | `task_id` | Changes the title, details, owner, priority or status |
+| `reschedule_task` | `task_id`, `due_date` | Moves the due date |
+| `complete_task` | `task_id` | Finishes a task, with an optional `note` |
+
+**Calendar and appointments**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `list_calendar` | | Lists events for a `date`, or up to 62 days between `start` and `end` |
+| `get_appointment` | `event_key` or `appointment_id` | Reads one event |
+| `free_busy` | | Shows when people are busy |
+| `find_slots` | `customer`, `channel` | Finds times a customer can be booked, up to 7 days at once |
+| `book_appointment` | `customer`, `channel`, `starts_at`, `ends_at`, `policy_version`, `availability_version` | Books a slot and tells the customer |
+| `reschedule_appointment` | `appointment_id`, `starts_at`, `ends_at`, `expected_version`, `reason` | Moves it and tells the customer |
+| `cancel_appointment` | `appointment_id`, `expected_version`, `reason` | Cancels it and tells the customer |
+
+**Hours and booking settings**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `get_my_availability` | | Reads your weekly hours |
+| `update_my_availability` | `weekly_hours`, `confirm_hours` | Replaces **all** your weekly hours |
+| `confirm_my_availability` | | Confirms your hours are right |
+| `get_booking_settings` | | Reads a representative's booking settings |
+| `update_booking_settings` | `member_id`, `reason` | Changes them (Administrator and Operations) |
+
+Sales representatives use their own calendar and their own or unassigned customers. Sales managers and Finance can't book appointments. To schedule an installation, use [`update_project_operations`](/developers/tools/projects#update_project_operations).
+
+### Parameters
+
+<Accordion title="All parameters (47)">
+  <ParamField body="action" type="string" required>
+    What to do. See the table above. Values: `list_tasks`, `get_task`, `create_task`, `update_task`, `reschedule_task`, `complete_task`, `list_calendar`, `get_appointment`, `free_busy`, `find_slots`, `book_appointment`, `reschedule_appointment`, `cancel_appointment`, `get_my_availability`, `update_my_availability`, `confirm_my_availability`, `get_booking_settings`, `update_booking_settings`.
+  </ParamField>
+  <ParamField body="task_id" type="uuid">
+    Task id (uuid) from `list_tasks`. Required for `get_task`, `update_task`, `reschedule_task`, `complete_task`.
+  </ParamField>
+  <ParamField body="customer" type="string">
+    Customer id (uuid) or reference (CUS-…) from `search_records`. Required for `create_task`, `find_slots`, `book_appointment`; optional filter for `list_tasks`. At most 100 characters.
+  </ParamField>
+  <ParamField body="view" type="string">
+    `list_tasks`: open (default, every unfinished task), overdue, today, upcoming or completed.
+  </ParamField>
+  <ParamField body="scope" type="string">
+    `list_tasks`: mine (default: tasks you own or are tagged on) or team (Administrators and Operations and Sales managers only).
+  </ParamField>
+  <ParamField body="owner_member_id" type="uuid">
+    `list_tasks`: show this team member's tasks (team roles only). `create_task`/`update_task`: task owner, default you; must be an Administrator, Operations or Sales member.
+  </ParamField>
+  <ParamField body="title" type="string">
+    `create_task` (required) / `update_task`: task title, ≤200 characters. `book_appointment`: calendar title, default '&lt;Channel> consultation · &lt;customer>'.
+  </ParamField>
+  <ParamField body="description" type="string">
+    `create_task`/`update_task`: task details, ≤2,000 characters.
+  </ParamField>
+  <ParamField body="due_date" type="string">
+    `create_task` and `reschedule_task` (required): due date YYYY-MM-DD in the organisation's time zone.
+  </ParamField>
+  <ParamField body="due_time" type="string">
+    `create_task`/`reschedule_task`: due time HH:mm (24-hour, organisation time zone). Create defaults to 17:00; reschedule keeps the task's current time.
+  </ParamField>
+  <ParamField body="priority" type="string">
+    `create_task`/`update_task`: priority, default normal. Values: `low`, `normal`, `high`, `urgent`.
+  </ParamField>
+  <ParamField body="task_type" type="string">
+    `create_task`: default general. `assign_installer`, schedule and qa are operational types that Sales representatives cannot create. Values: `follow_up`, `assign_installer`, `collect_document`, `schedule`, `qa`, `payment_follow_up`, `general`.
+  </ParamField>
+  <ParamField body="status" type="string">
+    `update_task`: new status. Use `complete_task` to finish a task; tasks are never archived or deleted here. Values: `todo`, `in_progress`.
+  </ParamField>
+  <ParamField body="project_id" type="uuid">
+    `create_task`: link the task to this project of the customer (needs project permission).
+  </ParamField>
+  <ParamField body="job_id" type="uuid">
+    `create_task`: link the task to this job; also pass its `project_id`.
+  </ParamField>
+  <ParamField body="opportunity_id" type="uuid">
+    `create_task`: link the task to this opportunity of the customer.
+  </ParamField>
+  <ParamField body="note" type="string">
+    `complete_task`: what was done, saved on the customer's record as a note. Default: a standard completion note. At most 2,000 characters.
+  </ParamField>
+  <ParamField body="expected_version" type="integer">
+    Version of the task, appointment, availability or booking setting you read. Required for `reschedule_appointment` and `cancel_appointment`; elsewhere defaults to the current version.
+  </ParamField>
+  <ParamField body="start" type="datetime">
+    ISO 8601 with offset. `list_calendar`/`free_busy`: range start (default start of today). `find_slots`: search from (default now).
+  </ParamField>
+  <ParamField body="end" type="datetime">
+    ISO 8601 with offset; default start + 7 days. `list_calendar`/`free_busy`: at most 62 days after start; `find_slots`: at most 7 days.
+  </ParamField>
+  <ParamField body="member_ids" type="uuid[]">
+    `list_calendar`/`free_busy`: team member ids to include. Sales: only your own. Sales managers: yourself and your approved representatives. `free_busy` defaults to you. Up to 50 items.
+  </ParamField>
+  <ParamField body="date" type="string">
+    `list_calendar`: one whole day (YYYY-MM-DD, organisation time zone) instead of start/end, e.g. a rep's appointments on the 21st.
+  </ParamField>
+  <ParamField body="kinds" type="string[]">
+    `list_calendar`: only these event kinds (default all). Values: `appointment`, `meeting`, `time_block`, `installation`, `field_operation`, `task`, `milestone`.
+  </ParamField>
+  <ParamField body="event_key" type="string">
+    `get_appointment`: `event_key` from `list_calendar` (`calendar_event`:&lt;uuid>, `job_schedule`:&lt;uuid>, …).
+  </ParamField>
+  <ParamField body="appointment_id" type="uuid">
+    Appointment (calendar event) id from `list_calendar` or `get_appointment`. Required for `reschedule_appointment` and `cancel_appointment`; `get_appointment` accepts it instead of `event_key`.
+  </ParamField>
+  <ParamField body="member_id" type="uuid">
+    Representative. `list_calendar`: only this member's calendar (Sales can only use their own; Sales managers you or an approved representative of your team). `find_slots`/`book_appointment`: whose calendar (default you; Sales can only use their own). `get_booking_settings`: default you. `update_booking_settings`: required.
+  </ParamField>
+  <ParamField body="channel" type="string">
+    `find_slots`/`book_appointment` (required): appointment channel. `update_booking_settings`: the channel whose policy changes. Values: `onsite`, `phone`, `video`.
+  </ParamField>
+  <ParamField body="preferred_time" type="string">
+    `find_slots`: keep only morning (before 12:00) or afternoon slots. Default any.
+  </ParamField>
+  <ParamField body="starts_at" type="datetime">
+    `book_appointment`/`reschedule_appointment` (required): exact slot `starts_at` returned by `find_slots`.
+  </ParamField>
+  <ParamField body="ends_at" type="datetime">
+    `book_appointment`/`reschedule_appointment` (required): exact slot `ends_at` returned by `find_slots`.
+  </ParamField>
+  <ParamField body="policy_version" type="integer">
+    `book_appointment` (required): `policy_version` returned by `find_slots`.
+  </ParamField>
+  <ParamField body="availability_version" type="integer">
+    `book_appointment` (required): `availability_version` returned by `find_slots`.
+  </ParamField>
+  <ParamField body="location" type="string">
+    Onsite appointments only: visit address. Defaults to the customer's recorded site address, which must match their verified site. At most 2,000 characters.
+  </ParamField>
+  <ParamField body="meeting_url" type="string">
+    Video appointments only (required for video): https meeting link.
+  </ParamField>
+  <ParamField body="reason" type="string">
+    `reschedule_appointment`, `cancel_appointment` and `update_booking_settings` (required): why, kept on record. At most 1,000 characters.
+  </ParamField>
+  <ParamField body="weekly_hours" type="object[]">
+    `update_my_availability` (required): your complete weekly hours; replaces every existing interval. Up to 56 items.
+    <Expandable title="fields">
+      <ParamField body="channel" type="string" required>
+        Onsite visits, or phone and video calls. Values: `onsite`, `phone_video`.
+      </ParamField>
+      <ParamField body="weekday" type="integer" required>
+        1 = Monday … 7 = Sunday.
+      </ParamField>
+      <ParamField body="start" type="string" required>
+        Start HH:mm.
+      </ParamField>
+      <ParamField body="end" type="string" required>
+        End HH:mm, after start on the same day.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="timezone" type="string">
+    `update_my_availability`: IANA time zone of your hours, e.g. Australia/Melbourne. Default your current one. At most 100 characters.
+  </ParamField>
+  <ParamField body="confirm_hours" type="boolean">
+    `update_my_availability` (required): true only if the person said these are their real hours. false saves them unconfirmed, so automatic booking stops until confirmed.
+  </ParamField>
+  <ParamField body="timezone_review_ref" type="uuid">
+    `update_my_availability`: `review_ref` returned by the time-zone change review.
+  </ParamField>
+  <ParamField body="booking_policy" type="object">
+    `update_booking_settings`: channel policy fields to change; omitted fields stay as they are.
+    <Expandable title="fields">
+      <ParamField body="enabled" type="boolean">
+        Whether this channel can be booked.
+      </ParamField>
+      <ParamField body="duration_minutes" type="integer">
+        Appointment length.
+      </ParamField>
+      <ParamField body="slot_step_minutes" type="integer">
+        Spacing between offered starts.
+      </ParamField>
+      <ParamField body="minimum_notice_minutes" type="integer">
+        Earliest booking notice.
+      </ParamField>
+      <ParamField body="max_horizon_days" type="integer">
+        How far ahead it can be booked.
+      </ParamField>
+      <ParamField body="buffer_before_minutes" type="integer">
+        Default gap before.
+      </ParamField>
+      <ParamField body="buffer_after_minutes" type="integer">
+        Default gap after.
+      </ParamField>
+      <ParamField body="minimum_buffer_before_minutes" type="integer">
+        Manager minimum gap before.
+      </ParamField>
+      <ParamField body="minimum_buffer_after_minutes" type="integer">
+        Manager minimum gap after.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="add_postcodes" type="string[]">
+    `update_booking_settings`: service postcodes to add for the representative. Up to 500 items.
+  </ParamField>
+  <ParamField body="remove_postcodes" type="string[]">
+    `update_booking_settings`: service postcodes to remove. Up to 500 items.
+  </ParamField>
+</Accordion>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list), and `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+### Book an appointment
+
+1. Find a time:
+
+   ```json
+   { "action": "find_slots", "customer": "CUS-001042", "channel": "phone", "preferred_time": "morning" }
+   ```
+
+2. Send one slot back to `book_appointment`. Copy `starts_at`, `ends_at`, `policy_version` and `availability_version` exactly as they were returned. Video appointments also need a `meeting_url`.
+3. Show the preview, then confirm. ArcSolar texts or emails the customer and the representative.
+
+<Tip>
+Onsite searches work out driving times and can take up to 35 seconds. Use `phone` or `video` unless someone is visiting.
+</Tip>
+
+<NextGuide href="/developers/tools/quotes" title="Work with quotes" />

@@ -1,0 +1,153 @@
+---
+title: "Find and read records"
+sidebarTitle: "Records"
+description: "Reference for get_workspace_context, search_records and get_customer_360."
+icon: "search"
+keywords:
+  - "get_workspace_context"
+  - "search_records"
+  - "get_customer_360"
+  - "customer API"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## get_workspace_context
+
+**Read** · Every role
+
+Returns the person, their role, the organisation and its time zone, and what they can and can't do. Call it first.
+
+### Parameters
+
+No parameters.
+
+### Example result
+
+```json
+{
+  "organisation": { "name": "Sunrise Solar", "time_zone": "Australia/Melbourne" },
+  "you": { "name": "Sam Wilson", "email": "sam@example.com" },
+  "role": "Operations",
+  "access": "read_and_write",
+  "abilities": [
+    { "area": "Tasks and calendar", "can": ["Read and manage tasks", "Book appointments and change calendars"] }
+  ],
+  "data_scope": "The whole organisation, within your role's permissions."
+}
+```
+
+## search_records
+
+**Read** · Every role
+
+Finds records and returns the IDs other tools need. It searches customers, quotes and projects unless you set `kinds`.
+
+- Send a `query`, or list customers by `owner` or `stage` without one.
+- Matching looks for the text anywhere in a field. If nothing is found, try fewer letters or another field.
+- Sales representatives find customers assigned to them and unassigned customers. Installers find their own jobs.
+
+### Parameters
+
+<ParamField body="query" type="string">
+  What to look for, 2–120 characters: a name, email, phone number (any format, e.g. 0412 345 678 or +61412345678), street address or suburb, or a reference such as CUS-1042, EST-2051, PRJ-311, TSK-88 or JOB-120. Required unless owner or stage is given; without it, owner and stage list every matching customer with a total.
+</ParamField>
+<ParamField body="owner" type="string">
+  Customers only: me, unassigned, or an owner member id from `upsert_lead` action=`list_options` (e.g. a departed representative's leads). Sales representatives may use only me or unassigned.
+</ParamField>
+<ParamField body="stage" type="string">
+  Customers only: a pipeline stage id, key or name from `upsert_lead` action=`list_options` (e.g. new, quoted, follow up). Exact stage match, applied by the directory itself.
+</ParamField>
+<ParamField body="kinds" type="string[]">
+  Record kinds to search. Default: customer, quote and project (whichever your role may open). customer = leads and customers; quote = issued quotes; task = open tasks (title match); installer, product and staff need their own page access. Ignored for Installers, who only ever search their own assigned jobs.
+</ParamField>
+<ParamField body="status" type="string">
+  Optional status filter. Customers: lifecycle (lead, opportunity, deal, job, customer), a pipeline stage name or key (e.g. new, quoted, follow up, won, lost) or a deposit status (paid, awaiting payment). Quotes: accepted, sent, viewed, lost, a deposit status, or archived. Tasks: todo, in progress, waiting, overdue, today, upcoming, completed, archived. Jobs: scheduled, in progress, completed. Not applied to projects, installers, products or staff.
+</ParamField>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+### Example
+
+List your unassigned new leads:
+
+```json
+{ "owner": "unassigned", "stage": "new", "limit": 2 }
+```
+
+```json
+{
+  "filters": ["stage New", "owner unassigned"],
+  "results": [
+    {
+      "id": "3f0c1b52-7a44-4c19-9a55-2c8d6f0e1a11",
+      "kind": "customer",
+      "reference": "CUS-001042",
+      "name": "Jane Citizen",
+      "summary": "Lead (New) · unassigned",
+      "link": "https://app.arcsolar.com.au/dashboard/customers/CUS-001042"
+    }
+  ],
+  "searched": ["customer"],
+  "total": 24,
+  "next_cursor": "cl1.…"
+}
+```
+
+## get_customer_360
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance
+
+Returns where one customer is up to: contact details, deal, quotes, payments, projects, tasks, appointments and recent messages.
+
+Use `include` to ask for only the sections you need. Payment amounts and messages appear only for roles that can see them. Payment details come from ArcSolar's records and aren't refreshed from Stripe.
+
+### Parameters
+
+<ParamField body="customer" type="string" required>
+  The customer: its id (uuid) or reference (CUS-…), from `search_records`.
+</ParamField>
+<ParamField body="include" type="string[]">
+  Sections to return; default all your role may read. profile = identity, contact, owner, stage; deal = won/lost/open; quotes = latest quotes; payments = deposit and later payments; projects = projects, jobs, installation and rebates; tasks = open tasks; appointments = upcoming bookings and installs; comms = recent calls, messages and notes.
+</ParamField>
+<ParamField body="comms_limit" type="integer">
+  How many recent activity items the comms section returns, newest first. 1–20, default 8.
+</ParamField>
+
+### Example
+
+```json
+{ "customer": "CUS-001042", "include": ["profile", "deal", "tasks"] }
+```
+
+```json
+{
+  "customer": {
+    "id": "3f0c1b52-7a44-4c19-9a55-2c8d6f0e1a11",
+    "reference": "CUS-001042",
+    "name": "Jane Citizen",
+    "contact": { "email": "jane.citizen@example.com" },
+    "lead_source": "Website",
+    "owner": "Sam Wilson (Sales)",
+    "pipeline_stage": "New",
+    "pipeline_stage_key": "new",
+    "priority": "normal"
+  },
+  "deal": { "status": "open", "is_won": false, "summary": "Open: currently at New." },
+  "tasks": {
+    "open_count": 1,
+    "open": [
+      {
+        "id": "e81d4f06-27ab-4c39-8f72-60b5d9e3a148",
+        "reference": "TSK-000088",
+        "title": "Call Jane Citizen",
+        "due_at": "2026-12-15T17:00+11:00",
+        "status": "todo",
+        "overdue": false
+      }
+    ]
+  }
+}
+```
+
+<NextGuide href="/developers/tools/leads" title="Create and update leads" />

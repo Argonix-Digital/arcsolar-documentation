@@ -1,0 +1,56 @@
+---
+title: "Calendar feed"
+sidebarTitle: "Calendar feed"
+description: "Read ArcSolar appointments and installations as a live iCal feed."
+icon: "calendar"
+keywords:
+  - "iCal"
+  - "ICS"
+  - "calendar subscription"
+  - "Google Calendar"
+  - "Outlook"
+  - "webcal"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+A calendar feed is a read-only iCal link. Use it in Google Calendar, Outlook or Apple Calendar, or read it from your own code.
+
+## Create a link
+
+1. In ArcSolar, open **Calendar** and select **Subscribe**.
+2. Choose **My calendar**. Administrators, Operations and Finance can also choose **Team calendar**.
+3. Select **Create subscription link** and copy it. It's shown once.
+
+The link lasts **90 days**. You can revoke it sooner in the same place.
+
+<Warning>
+Anyone with the link can read the calendar, including customer names and addresses. Treat it like a password.
+</Warning>
+
+## What's in it
+
+Each event has its title, time, location, customer name, owner, reference and appointment notes. Task deadlines aren't included.
+
+## Read it from code
+
+```bash
+curl -i "$ARCSOLAR_CALENDAR_URL"
+```
+
+| Response | Meaning |
+| --- | --- |
+| `200` `text/calendar` | The feed |
+| `304` | Nothing has changed since the `ETag` you sent |
+| `404` | The link is wrong, expired or revoked, or you added a query string |
+| `503` | Temporary problem. Try again after the `Retry-After` time |
+
+Save the `ETag` header and send it back as `If-None-Match`, so you only download the feed when it changes.
+
+```bash
+curl -i "$ARCSOLAR_CALENDAR_URL" -H 'If-None-Match: "THE_ETAG"'
+```
+
+To create or move appointments, use [`manage_tasks_and_calendar`](/developers/tools/tasks-and-calendar).
+
+<NextGuide href="/delivery/calendar" title="Use the ArcSolar calendar" />

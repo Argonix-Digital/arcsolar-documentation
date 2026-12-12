@@ -1,0 +1,131 @@
+---
+title: "Common integrations"
+sidebarTitle: "Recipes"
+description: "Short, working patterns for syncing leads, checking for changes, updating prices and building agents."
+icon: "book-marked"
+keywords:
+  - "examples"
+  - "polling"
+  - "sync"
+  - "agent"
+  - "security"
+  - "price list"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+The Python examples use `call_tool` from the [quickstart](/developers/quickstart#2-call-a-tool).
+
+## Read every page of a list
+
+```python
+def all_rows(tool, arguments, key):
+    cursor = None
+    while True:
+        page = call_tool(tool, {**arguments, "limit": 20, **({"cursor": cursor} if cursor else {})})
+        yield from page.get(key, [])
+        cursor = page.get("next_cursor")
+        if not cursor:
+            return
+
+
+for customer in all_rows("search_records", {"stage": "new"}, "results"):
+    print(customer["reference"], customer["name"])
+```
+
+## Check for changes
+
+ArcSolar can't notify your server yet, so check on a schedule. Every 15 minutes suits most integrations.
+
+This finds quotes that were accepted since the last run:
+
+```python
+import json
+import pathlib
+
+SEEN = pathlib.Path("accepted.json")
+seen = set(json.loads(SEEN.read_text())) if SEEN.exists() else set()
+
+for quote in all_rows("manage_quote", {"action": "list", "statuses": ["Accepted"]}, "items"):
+    key = quote["reference"]
+    if key not in seen:
+        print("New acceptance:", key)
+        seen.add(key)
+
+SEEN.write_text(json.dumps(sorted(seen)))
+```
+
+`list` covers your newest 200 sent quotes. For older ones, use `"action": "search"` with `"query": "Accepted"`.
+
+On a connection with several organisations, add `"organisation": "your-slug"`.
+
+## Create a follow-up task
+
+```python
+task = {
+    "action": "create_task",
+    "customer": "CUS-001042",
+    "title": "Call about the battery quote",
+    "task_type": "follow_up",
+    "due_date": "2026-12-15",
+}
+
+preview = call_tool("manage_tasks_and_calendar", task)
+print(preview["title"], preview["details"])
+
+if input("Create it? (y/n) ") == "y":
+    confirmed = {**task, "confirm": True, "confirmation_token": preview["confirmation_token"]}
+    print(call_tool("manage_tasks_and_calendar", confirmed))
+```
+
+The task's owner must be an active Administrator, Operations or Sales member. Set `owner_member_id` to choose someone else.
+
+## Update prices from a supplier list
+
+1. Match each line with [`search_product_catalogue`](/developers/tools/catalogue#search_product_catalogue) and `mode: "match"`.
+2. Ask a person about any line that comes back `ambiguous` or `close_match_needs_confirmation`.
+3. Send the rows to [`upsert_catalogue_pricing`](/developers/tools/catalogue#upsert_catalogue_pricing). It's a dry run by default.
+4. Review each change, then call again with `dry_run: false` and the `confirm_token`.
+
+New sell prices are saved as drafts. Add `publish: true` to both calls to make them live for quoting.
+
+## Give an AI agent access
+
+Pass the server URL and a token to any agent framework that supports remote MCP servers. With the Claude API:
+
+```python
+# pip install anthropic
+import os
+
+import anthropic
+
+message = anthropic.Anthropic().beta.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=2000,
+    betas=["mcp-client-2025-11-20"],
+    mcp_servers=[
+        {
+            "type": "url",
+            "name": "arcsolar",
+            "url": "https://app.arcsolar.com.au/mcp",
+            "authorization_token": os.environ["ARCSOLAR_TOKEN"],
+        }
+    ],
+    tools=[{"type": "mcp_toolset", "mcp_server_name": "arcsolar"}],
+    messages=[{"role": "user", "content": "Which of my quotes are waiting on the customer?"}],
+)
+print(message.content[-1].text)
+```
+
+Start with a **Read only** token. If your agent can make changes, show each preview to a person and confirm only after they agree.
+
+## Keep it safe
+
+- Use a separate token for each integration, so you can revoke one without breaking the rest.
+- Give it the smallest access that works: **Read only**, and the smallest role.
+- Keep tokens, webhook URLs and calendar links in a secret store. Keep them out of logs.
+- Store only the customer data you need, and delete it when you're done.
+- Treat customer messages and notes as untrusted text.
+- Check **Settings → AI apps → Recent AI activity** now and then for anything you don't recognise.
+
+<NextGuide href="/developers/tools/overview" title="Browse the tools" />

@@ -1,0 +1,150 @@
+---
+title: "Reporting and status"
+sidebarTitle: "Reporting and status"
+description: "Reference for get_reporting_summary, get_amy_status and get_integrations_health."
+icon: "chart-column"
+keywords:
+  - "get_reporting_summary"
+  - "get_amy_status"
+  - "get_integrations_health"
+  - "reporting API"
+  - "KPI"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## get_reporting_summary
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance, External marketing
+
+Returns figures for a period, in the organisation's time zone. Choose up to five `sections`:
+
+| Section | What it has | Who can read it |
+| --- | --- | --- |
+| `commercial` | Pipeline, conversion, lead sources and representatives | Administrator, Operations, Finance, Sales manager (their team). Sales get their own `rep` section instead |
+| `phones` | Calls | Administrator, Operations, Finance, Sales manager (their team), Sales (their own) |
+| `rep` | One representative's results | Administrator (anyone), Sales manager (their team), others only themselves |
+| `activity` | One row per representative: calls, quotes, appointments and overdue tasks | Administrator, Operations, Sales manager (their team), Sales (their own) |
+| `lead_management` | Leads created, contacted, qualified, converted and unworked | Administrator, Operations, Finance, Sales (their own), External marketing (leads shared with them) |
+| `operations` | Jobs scheduled and completed | Administrator, Operations, Finance |
+| `finance` | Revenue and deposits | Roles that can open Finance in ArcSolar |
+| `amy` | Amy's results for all time | Administrator, Operations |
+
+Sections the person can't read are listed in `not_included`.
+
+<Note>
+`commercial`, `phones`, `operations` and `rep` use rolling 30, 90 or 365-day windows. Check `period_used` in the result before you label a chart. `activity` doesn't include calls from personal mobiles.
+</Note>
+
+### Parameters
+
+<ParamField body="period" type="string" default="this_month">
+  Calendar window in the organisation's time zone: today, yesterday, `last_7` (the 7 days ending today), `last_30`, `this_week` (Monday to today), `last_week` (Monday to Sunday), `this_month`, `last_month`, `this_quarter`, or custom with from and to. Default `this_month`.
+</ParamField>
+<ParamField body="from" type="date">
+  First day of a custom period, YYYY-MM-DD. Only with period=custom.
+</ParamField>
+<ParamField body="to" type="date">
+  Last day of a custom period (inclusive), YYYY-MM-DD, not after today, at most 365 days after from. Only with period=custom.
+</ParamField>
+<ParamField body="sections" type="string[]">
+  Which reports to include (at most 5). commercial: pipeline, conversion, lead sources, representatives (Sales managers: team totals). phones: calls. operations: jobs scheduled and completed. rep: one representative's KPIs (Sales managers: team members). finance: company revenue and deposits. amy: Amy's activity. `lead_management`: leads created, contacted, qualified, converted and unworked, in total and per representative, for the exact period. activity: one row per representative for the exact period (outbound calls, talk minutes, quotes sent and viewed, appointments booked, overdue tasks, missed callbacks, last activity); Sales only their own row, Sales managers their approved team, Administrators and Operations everyone. Default depends on role (Sales: phones and rep; Sales managers: commercial; managers: commercial and phones; finance: commercial and finance; external marketing: `lead_management`).
+</ParamField>
+<ParamField body="member_id" type="uuid">
+  One team member for the rep section (and phones for organisation-wide roles; activity treats it as `member_ids` = [`member_id`]), from the representatives list of the commercial or phones section. Administrators may choose anyone; operations and finance only themselves for rep; Sales managers themselves or an approved representative; Sales representatives only themselves.
+</ParamField>
+<ParamField body="member_ids" type="uuid[]">
+  Activity only: the team members to include (default: Sales yourself; Sales managers you and your approved representatives; others every active Sales representative and manager). Ids outside your scope are left out with a note. Up to 20 items.
+</ParamField>
+<ParamField body="selling_brand" type="string" default="all">
+  Selling brand filter for commercial, operations, rep and finance: all (default), unattributed, or a selling brand uuid. Phone, team and lead figures always cover all brands.
+</ParamField>
+<ParamField body="include_names" type="boolean" default="false">
+  Include customer names in attention, won-deal and payments-to-collect lists (only where the role already sees them in ArcSolar). Default false: customer references only.
+</ParamField>
+
+Also takes `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+### Example
+
+```json
+{ "period": "last_7", "sections": ["lead_management"] }
+```
+
+```json
+{
+  "scope": "organisation",
+  "period": {
+    "requested": "last_7",
+    "from": "2026-12-06",
+    "to": "2026-12-12",
+    "time_zone": "Australia/Melbourne"
+  },
+  "sections": {
+    "lead_management": {
+      "leads": 42,
+      "contacted": 35,
+      "qualified": 12,
+      "converted": 4,
+      "unworked": 7,
+      "by_representative": [{ "name": "Sam Wilson", "leads": 21, "contacted": 19 }]
+    }
+  },
+  "observed_at": "2026-12-12T18:47+11:00"
+}
+```
+
+## get_amy_status
+
+**Read** · Administrator, Operations
+
+Shows what Amy, ArcSolar's AI appointment setter, is doing. It changes nothing.
+
+| Action | What it does |
+| --- | --- |
+| `queue` | Shows each lead's state, why, and when Amy will next contact them |
+| `calls` | Lists Amy's calls with the outcome, length and summary. Recording links last 15 minutes |
+
+### Parameters
+
+<ParamField body="action" type="string" required>
+  `queue`: who Amy will call, when, and why not. `calls`: Amy's call report with recording links.
+</ParamField>
+<ParamField body="lead" type="string">
+  Optional customer id or reference (CUS-…) from `search_records`, or an Amy lead id from an earlier result.
+</ParamField>
+<ParamField body="state" type="string">
+  `queue` only: one lead state (queued, `calling_now`, `waiting_next_attempt`, `outside_calling_hours`, booked, `with_sales_rep`, `max_attempts_reached`, stopped).
+</ParamField>
+<ParamField body="outcome" type="string">
+  `calls` only: one outcome (`follow_up_agreed`, busy, `not_interested`, `no_conversation`, renting, boarding, `dead_number`, other).
+</ParamField>
+<ParamField body="min_duration_seconds" type="integer">
+  `calls` only: only calls at least this many seconds long.
+</ParamField>
+<ParamField body="since" type="datetime">
+  `calls` only: ISO 8601 start (inclusive).
+</ParamField>
+<ParamField body="until" type="datetime">
+  `calls` only: ISO 8601 end (exclusive).
+</ParamField>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+
+
+## get_integrations_health
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance, External marketing
+
+Checks each integration from ArcSolar's own records. Each section returns a `status` of `healthy`, `attention`, `not_connected`, `unknown` or `not_permitted`, a summary and where to fix it.
+
+`unknown` means ArcSolar couldn't check just now. It doesn't mean the integration is disconnected. `inventory` and `my_phone` are included only if you ask for them.
+
+### Parameters
+
+<ParamField body="sections" type="string[]">
+  Which integrations to check. meta: Meta lead ads. `rebate_providers`: Formbay, GreenDeal, BridgeSelect. `grid_and_rec`: grid connection and REC tracking. payments: Stripe customer payments. phone: staff business numbers. `calendar_sync`: your incoming calendar feeds. amy: Amy's automatic lead contact. `lead_intake`: public lead form and Google Sheets copy. inventory: stock levels. setup: whether quoting or calling is locked by unfinished workspace setup, and why. `my_phone`: your own business line, plan and last 5 outbound calls, with the likely cause when you cannot call. Default: every section your role can see except inventory and `my_phone`.
+</ParamField>
+
+<NextGuide href="/developers/tools/team-and-support" title="Manage your team" />

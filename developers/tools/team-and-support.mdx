@@ -1,0 +1,181 @@
+---
+title: "Team and support"
+sidebarTitle: "Team and support"
+description: "Reference for manage_team, get_arcsolar_help and report_issue_to_argonix."
+icon: "users"
+keywords:
+  - "manage_team"
+  - "get_arcsolar_help"
+  - "report_issue_to_argonix"
+  - "invite user"
+  - "support"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## manage_team
+
+**Read and write** · Administrator, Operations, Finance
+
+Lists and manages team members, invitations and business phone numbers. Changes are [previewed first](/developers/making-changes).
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `list_members`, `list_invitations` | | Lists people and pending invitations |
+| `list_phone_numbers` | | Shows who has each business number |
+| `options` | | Lists the selling brands an invitation can include |
+| `invite` | `email`, `name`, `invite_role`, `selling_brand_ids` | Emails an invitation |
+| `resend_invitation`, `revoke_invitation` | `invitation_id` | Sends an invitation again, or cancels it |
+| `suspend`, `reactivate` | `member_id`, `expected_member_version`, `reason` | Stops or restores someone's access |
+| `remove` | `member_id`, `expected_member_version`, `reason` | Ends access and passes on their work |
+| `transfer_phone_number` | `from_member_id`, `to_member_id`, `reason` | Moves a number to someone who doesn't have one |
+
+Only Administrators can invite or remove people and move phone numbers. You can't invite an Administrator or change someone's role through the API.
+
+### Parameters
+
+<Accordion title="All parameters (24)">
+  <ParamField body="action" type="string" required>
+    What to do. See the table above. Values: `list_members`, `list_invitations`, `list_phone_numbers`, `options`, `invite`, `resend_invitation`, `revoke_invitation`, `suspend`, `reactivate`, `remove`, `transfer_phone_number`.
+  </ParamField>
+  <ParamField body="email" type="string">
+    `invite`: the invitee's work email address.
+  </ParamField>
+  <ParamField body="email_checked" type="boolean">
+    `invite`: true only when the preview flagged a possible email typo and the person confirmed the address is right as typed.
+  </ParamField>
+  <ParamField body="from_member_id" type="uuid">
+    `transfer_phone_number`: the member who holds the number now (id from `list_phone_numbers`).
+  </ParamField>
+  <ParamField body="to_member_id" type="uuid">
+    `transfer_phone_number`: the member who should get the number; they must not hold one already.
+  </ParamField>
+  <ParamField body="expected_member_version" type="integer">
+    `suspend` / `reactivate` / `remove`: the member's record version from `list_members`.
+  </ParamField>
+  <ParamField body="invitation_id" type="uuid">
+    `resend_invitation` / `revoke_invitation`: id from `list_invitations`.
+  </ParamField>
+  <ParamField body="invite_role" type="string">
+    `invite`: the role to grant (`operations`, `sales`, `finance`, or `technician` for Installers). Administrators and Sales managers are set up in ArcSolar.
+  </ParamField>
+  <ParamField body="member_id" type="uuid">
+    `suspend` / `reactivate` / `remove`: the member id from `list_members`.
+  </ParamField>
+  <ParamField body="name" type="string">
+    `invite`: the invitee's full name. At most 120 characters.
+  </ParamField>
+  <ParamField body="query" type="string">
+    `list_members` / `list_invitations`: filter by name or email. `list_phone_numbers`: filter members by name (pending invitations match by email). At most 120 characters.
+  </ParamField>
+  <ParamField body="reason" type="string">
+    `revoke_invitation` / suspend / reactivate / remove / `transfer_phone_number`: why, in the person's own words. Recorded. At most 1,000 characters.
+  </ParamField>
+  <ParamField body="reassign_operations_to_member_id" type="uuid or null">
+    `remove`: who takes over the removed person's operations work (member id), if any.
+  </ParamField>
+  <ParamField body="reassign_sales_to_member_id" type="uuid or null">
+    `remove`: who takes over the removed person's customers and deals (member id), if any.
+  </ParamField>
+  <ParamField body="renew_expired" type="boolean">
+    `resend_invitation`: true to renew an invitation that expired.
+  </ParamField>
+  <ParamField body="role" type="string">
+    List: only this role. Values: `administrator`, `operations`, `team_leader`, `sales`, `finance`, `technician`, `external_marketing`.
+  </ParamField>
+  <ParamField body="selling_brand_ids" type="uuid[]">
+    `invite`: selling brands the person may sell under (ids from options). Pass [] for no selling access; ArcSolar asks for an explicit choice. Up to 100 items.
+  </ParamField>
+  <ParamField body="status" type="string">
+    `list_members`: active|invited|left|suspended. `list_invitations`: pending|accepted|expired|revoked.
+  </ParamField>
+  <ParamField body="team_id" type="uuid or null">
+    `invite`: ignored. The group follows the role (Sales, Administration, Operations, Finance).
+  </ParamField>
+</Accordion>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list), and `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+
+
+## get_arcsolar_help
+
+**Read** · Every role
+
+Searches these docs and the guides inside ArcSolar.
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `search` | `query` | Finds pages and guides |
+| `read` | `url` | Reads a docs page |
+| `guide` | `guide_id` | Reads a step-by-step guide |
+| `whats_new` | | Lists recent releases |
+
+### Parameters
+
+<ParamField body="action" type="string" required>
+  What to do. See the table above. Values: `search`, `read`, `guide`, `whats_new`.
+</ParamField>
+<ParamField body="guide_id" type="string">
+  `guide`: a guide id from a search result. At most 120 characters.
+</ParamField>
+<ParamField body="offset" type="integer">
+  `read`: continue a long page from `next_offset`.
+</ParamField>
+<ParamField body="query" type="string">
+  `search`: the person's question in plain words, for example 'how do I send a quote by SMS'. At most 200 characters.
+</ParamField>
+<ParamField body="since" type="string">
+  `whats_new`: only releases on or after this date (YYYY-MM-DD). Default: the last 30 days.
+</ParamField>
+<ParamField body="url" type="string">
+  `read`: a https://docs.arcsolar.com.au/... page URL from a search result.
+</ParamField>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+
+
+## report_issue_to_argonix
+
+**Read and write** · Every role
+
+Sends a support ticket to Argonix, the company behind ArcSolar. The preview shows the exact ticket before it's sent. Each person can send 5 an hour.
+
+Describe the problem without customer names, numbers or addresses. Put record IDs in `affected_record_refs` instead.
+
+### Parameters
+
+<ParamField body="affected_record_refs" type="object[]">
+  Up to 10 records involved, as \{type, id\} with ids or references from ArcSolar tools. Never names or phone numbers.
+  <Expandable title="fields">
+    <ParamField body="type" type="string" required>
+      Customer, quote, project, call or conversation. Values: `customer`, `quote`, `project`, `call`, `conversation`.
+    </ParamField>
+    <ParamField body="id" type="string" required>
+      The record's id or reference (CUS-…, a quote or project reference). Never a name or phone.
+    </ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="error_refs" type="string[]">
+  Up to 10 error references or exact error messages from ArcSolar tool results or app notifications (for example 'reference 3f2a…').
+</ParamField>
+<ParamField body="kind" type="string" required>
+  Bug, `feature_request`, `data_fix`, `setup_request` (numbers, Amy, intake forms, stages, imports), `billing_question`, arcleads or commercial. Values: `bug`, `feature_request`, `data_fix`, `setup_request`, `billing_question`, `arcleads`, `commercial`.
+</ParamField>
+<ParamField body="others_affected" type="boolean">
+  True when the person says other people are hitting the same problem (a likely platform incident).
+</ParamField>
+<ParamField body="steps_and_expected" type="string">
+  What the person did, what happened and what they expected, in their words. No customer details. At most 2,000 characters.
+</ParamField>
+<ParamField body="summary" type="string" required>
+  One or two sentences describing the problem or request. No customer details. At most 300 characters.
+</ParamField>
+<ParamField body="urgency" type="string" required>
+  `blocking_sales` (no one can quote, call or sell), `blocking_one_person`, annoying (has a workaround) or idea.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token` for [confirming a change](/developers/making-changes).
+
+<NextGuide href="/developers/resources-and-prompts" title="Use resources and prompts" />

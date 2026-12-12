@@ -1,0 +1,538 @@
+---
+title: "Projects and job files"
+sidebarTitle: "Projects"
+description: "Reference for update_project_operations and upload_job_attachment."
+icon: "hard-hat"
+keywords:
+  - "update_project_operations"
+  - "upload_job_attachment"
+  - "installation"
+  - "rebate"
+  - "grid application"
+  - "installer API"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## update_project_operations
+
+**Read and write** · Administrator, Operations, Sales manager, Sales, Finance, Installer
+
+Manages everything after the sale. Changes are [previewed first](/developers/making-changes), except `compliance_status`, which saves at once.
+
+**Projects**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `list_projects` | | Lists projects. Filter with `stage`, `search` or `customer` |
+| `get_project` | `project` | Reads the stage, jobs, installer, booking, checklist, rebate and grid details |
+| `diagnose` | `project` | Explains what's blocking the next step. Changes nothing |
+| `move_stage` | `project`, `target_stage` | Moves to `deal_won`, `handover` or `compliance_rebate` |
+| `mark_installed` | `project` | Completes every open job. **Can't be undone**, and may text the customer the final payment link |
+
+**Installers and bookings**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `list_installers`, `get_installer` | `installer` for one | Reads your installer directory |
+| `create_installer`, `update_installer` | `installer_profile` | Adds or changes an installer |
+| `update_installer_availability` | `installer` | Adds or removes capacity periods |
+| `assign_installer` | `project`, `installer` | Assigns the job. The customer isn't told |
+| `schedule_installation` | `project`, `starts_at`, `ends_at` | Books the job and texts the customer |
+| `reschedule_installation` | `project`, `starts_at`, `ends_at`, `reason` | Moves the booking and texts the customer |
+| `cancel_installation` | `project`, `reason` | Cancels the booking. The customer isn't told |
+
+**Rebates, grid and stock**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `update_rebate_status` | `project`, and `compliance_status` or `stc_claim` | Updates compliance, or records an STC claim |
+| `rebate_evidence` | `project` | Checks rebate evidence and sends it to GreenDeal |
+| `grid_application` | `project` | Tracks a grid application. Nothing is lodged with the network |
+| `inventory` | | Lists stock or purchase orders |
+
+**Installers' own work**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `my_jobs`, `my_job` | `work_order` for one | An Installer's own assigned visits |
+
+| Role | Can |
+| --- | --- |
+| Administrator, Operations | Use every action except `my_jobs` and `my_job` |
+| Sales manager | Read projects, move stages and set `compliance_status` |
+| Sales, Finance | Read only. Sales see projects for their own or unassigned customers |
+| Installer | `my_jobs` and `my_job`, if your organisation uses installer visits |
+
+### Parameters
+
+<Accordion title="All parameters (31)">
+  <ParamField body="action" type="string" required>
+    What to do. See the table above. Values: `list_projects`, `get_project`, `move_stage`, `mark_installed`, `update_rebate_status`, `rebate_evidence`, `grid_application`, `list_installers`, `get_installer`, `create_installer`, `update_installer`, `update_installer_availability`, `assign_installer`, `schedule_installation`, `reschedule_installation`, `cancel_installation`, `inventory`, `my_jobs`, `my_job`, `diagnose`.
+  </ParamField>
+  <ParamField body="project" type="string">
+    Project id (uuid) or reference such as PRJ-00042, from `list_projects` or `search_records`.
+  </ParamField>
+  <ParamField body="job" type="string">
+    Job id or JOB- reference; only needed when the project has several jobs.
+  </ParamField>
+  <ParamField body="search" type="string">
+    `list_projects`: reference, title, customer or suburb. `list_installers`: name or INS- reference. `inventory`: product, SKU, model or brand. At most 100 characters.
+  </ParamField>
+  <ParamField body="stage" type="string">
+    `list_projects`: only projects at this stage. Values: `deal_won`, `handover`, `compliance_rebate`, `installer_assignment`, `scheduled`, `installed`, `completed`.
+  </ParamField>
+  <ParamField body="customer" type="string">
+    `list_projects`: only this customer's projects (customer id or CUS- reference).
+  </ParamField>
+  <ParamField body="include_closed" type="boolean">
+    `list_projects`: include completed, cancelled and lost. Default false.
+  </ParamField>
+  <ParamField body="target_stage" type="string">
+    `move_stage`: the stage to move to. Values: `deal_won`, `handover`, `compliance_rebate`.
+  </ParamField>
+  <ParamField body="note" type="string">
+    Internal note: stage note, completion notes, assignment or booking notes, or compliance notes. At most 2,000 characters.
+  </ParamField>
+  <ParamField body="compliance_status" type="string">
+    `update_rebate_status`: new compliance/rebate state; saved immediately (no preview). Values: `awaiting_operations_confirmation`, `awaiting_customer_information`, `awaiting_rebate_application`, `awaiting_rebate`, `awaiting_grid_connection_approval`, `awaiting_electrical_inspection`, `awaiting_metering`, `compliance_complete`, `not_applicable`.
+  </ParamField>
+  <ParamField body="stc_claim" type="object">
+    `update_rebate_status`: record or correct an STC claim; omitted fields keep their current values.
+    <Expandable title="fields">
+      <ParamField body="claim_id" type="uuid">
+        Existing claim to correct (from `get_project`). Omit to record a new claim.
+      </ParamField>
+      <ParamField body="reason" type="string" required>
+        Why this claim is recorded or corrected. At most 1,000 characters.
+      </ParamField>
+      <ParamField body="claim_type" type="string">
+        Required for a new claim. Values: `solar_pv`, `battery`.
+      </ParamField>
+      <ParamField body="accreditation_code" type="string">
+        Installer accreditation code; required for a new claim. At most 255 characters.
+      </ParamField>
+      <ParamField body="agent_name" type="string or null">
+        Registered agent name. At most 500 characters.
+      </ParamField>
+      <ParamField body="agent_reference" type="string or null">
+        Agent's job reference. At most 500 characters.
+      </ParamField>
+      <ParamField body="history_from" type="date">
+        YYYY-MM-DD the REC registry history starts from; required for new.
+      </ParamField>
+      <ParamField body="link_confirmed" type="boolean">
+        The agent confirmed this code belongs to this project.
+      </ParamField>
+      <ParamField body="confirmation_reference" type="string or null">
+        Evidence of that confirmation (at least 5 characters when `link_confirmed`).
+      </ParamField>
+      <ParamField body="supersedes_claim_id" type="uuid or null">
+        Claim this one replaces.
+      </ParamField>
+      <ParamField body="inspection" type="object">
+        Inspection outcome; reason and `source_reference` (5+ characters) unless `not_recorded`.
+        <Expandable title="fields">
+          <ParamField body="outcome" type="string" required>
+            Values: `not_recorded`, `pending`, `passed`, `failed`, `rectification_required`, `not_required`.
+          </ParamField>
+          <ParamField body="reason" type="string">
+            At most 2,000 characters.
+          </ParamField>
+          <ParamField body="source_reference" type="string">
+            At most 1,000 characters.
+          </ParamField>
+        </Expandable>
+      </ParamField>
+      <ParamField body="settlement" type="object">
+        Settlement; `part_paid`/paid need `amount_aud` and `settled_on`; any status but `not_recorded` needs `source_reference`.
+        <Expandable title="fields">
+          <ParamField body="status" type="string" required>
+            Values: `not_recorded`, `pending`, `part_paid`, `paid`, `disputed`.
+          </ParamField>
+          <ParamField body="amount_aud" type="number or null">
+            AUD received to date.
+          </ParamField>
+          <ParamField body="settled_on" type="date or null">
+            YYYY-MM-DD received.
+          </ParamField>
+          <ParamField body="source_reference" type="string">
+            At most 1,000 characters.
+          </ParamField>
+        </Expandable>
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="grid" type="object">
+    `grid_application`: the operation and its fields (default read).
+    <Expandable title="fields">
+      <ParamField body="operation" type="string" default="read">
+        Read; start (new tracking case prefilled from the project); save (change case details); prepare (freeze an application revision); `record_submission`, `record_decision`, `record_installed`, close, reopen. Values: `read`, `start`, `save`, `prepare`, `record_submission`, `record_decision`, `record_installed`, `close`, `reopen`.
+      </ParamField>
+      <ParamField body="case_id" type="uuid">
+        Grid case id from read; defaults to the project's only open case.
+      </ParamField>
+      <ParamField body="jurisdiction" type="string">
+        Start: state of the supply; defaults to the site state. Values: `NSW`, `VIC`, `QLD`, `SA`, `WA`, `TAS`, `ACT`, `NT`.
+      </ParamField>
+      <ParamField body="pathway" type="string">
+        Values: `new_system`, `battery_retrofit`, `replacement`, `export_alteration`, `negotiated`, `custom`, `off_grid`.
+      </ParamField>
+      <ParamField body="phases" type="string">
+        Values: `1`, `2`, `3`, `unknown`.
+      </ParamField>
+      <ParamField body="network_id" type="string">
+        Distribution network id (for example ausgrid) or name. At most 100 characters.
+      </ParamField>
+      <ParamField body="electricity_retailer" type="string">
+        At most 200 characters.
+      </ParamField>
+      <ParamField body="supply_address" type="string">
+        At most 500 characters.
+      </ParamField>
+      <ParamField body="nmi" type="string">
+        National Metering Identifier from the bill.
+      </ParamField>
+      <ParamField body="site_confirmed" type="boolean">
+        Staff checked the supply point is correct.
+      </ParamField>
+      <ParamField body="account_holder" type="string">
+        Electricity account holder (applicant authority). At most 200 characters.
+      </ParamField>
+      <ParamField body="authority_scope" type="string">
+        At most 500 characters.
+      </ParamField>
+      <ParamField body="authority_status" type="string">
+        Values: `not_assessed`, `pending`, `evidence_reviewed`.
+      </ParamField>
+      <ParamField body="requested_export" type="object">
+        Requested export.
+        <Expandable title="fields">
+          <ParamField body="mode" type="string" required>
+            Values: `unknown`, `fixed`, `dynamic`, `zero`, `unrestricted`.
+          </ParamField>
+          <ParamField body="value" type="number or null">
+            Limit for fixed or dynamic.
+          </ParamField>
+          <ParamField body="unit" type="string">
+            Values: `kW`, `kVA`.
+          </ParamField>
+          <ParamField body="basis" type="string">
+            Values: `site`, `per_phase`.
+          </ParamField>
+          <ParamField body="wording" type="string">
+            At most 2,000 characters.
+          </ParamField>
+        </Expandable>
+      </ParamField>
+      <ParamField body="next_action" type="string">
+        At most 500 characters.
+      </ParamField>
+      <ParamField body="due_date" type="date or null">
+        Due date.
+      </ParamField>
+      <ParamField body="reason" type="string">
+        Save, reopen: why. At most 2,000 characters.
+      </ParamField>
+      <ParamField body="revision_id" type="uuid">
+        Prepared revision; defaults to the latest.
+      </ParamField>
+      <ParamField body="external_reference" type="string">
+        Network operator reference. At most 200 characters.
+      </ParamField>
+      <ParamField body="date" type="date">
+        YYYY-MM-DD of the submission or decision.
+      </ParamField>
+      <ParamField body="channel" type="string">
+        `record_submission`: portal or method used. At most 200 characters.
+      </ParamField>
+      <ParamField body="evidence_ids" type="uuid[]">
+        Evidence ids from read; omit to record evidence as pending. Up to 50 items.
+      </ParamField>
+      <ParamField body="decision_status" type="string">
+        Values: `not_assessed`, `under_assessment`, `information_requested`, `offer_issued`, `approved_with_conditions`, `approved`, `rejected`, `expired`, `withdrawn`.
+      </ParamField>
+      <ParamField body="issuer" type="string">
+        At most 200 characters.
+      </ParamField>
+      <ParamField body="expiry_date" type="date or null">
+        Expiry date.
+      </ParamField>
+      <ParamField body="conditions" type="string">
+        At most 2,000 characters.
+      </ParamField>
+      <ParamField body="acceptance" type="string">
+        Values: `not_assessed`, `not_required`, `awaiting_acceptance`, `accepted`, `declined`.
+      </ParamField>
+      <ParamField body="approved_export" type="object">
+        Approved export.
+        <Expandable title="fields">
+          <ParamField body="mode" type="string" required>
+            Values: `unknown`, `fixed`, `dynamic`, `zero`, `unrestricted`.
+          </ParamField>
+          <ParamField body="value" type="number or null">
+            Limit for fixed or dynamic.
+          </ParamField>
+          <ParamField body="unit" type="string">
+            Values: `kW`, `kVA`.
+          </ParamField>
+          <ParamField body="basis" type="string">
+            Values: `site`, `per_phase`.
+          </ParamField>
+          <ParamField body="wording" type="string">
+            At most 2,000 characters.
+          </ParamField>
+        </Expandable>
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="rebate" type="object">
+    `rebate_evidence`: read (readiness and blockers), `preview_send` (what GreenDeal would receive; no write), send (preview then confirm), `save_site_answers` (`backup_power`, `inverter_remote`, `switchboard_count`; preview then confirm).
+    <Expandable title="fields">
+      <ParamField body="operation" type="string" default="read">
+        Values: `read`, `preview_send`, `send`, `save_site_answers`.
+      </ParamField>
+      <ParamField body="backup_power" type="boolean or null">
+        Backup power.
+      </ParamField>
+      <ParamField body="inverter_remote" type="boolean or null">
+        Inverter remote.
+      </ParamField>
+      <ParamField body="switchboard_count" type="integer">
+        Switchboard count.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="installer" type="string">
+    Installer id, INS- reference or exact business name (`list_installers`).
+  </ParamField>
+  <ParamField body="installer_profile" type="object">
+    `create_installer`: `business_name`, `primary_contact_name`, capabilities and `service_regions` are required. `update_installer`: only fields to change.
+    <Expandable title="fields">
+      <ParamField body="business_name" type="string">
+        At most 200 characters.
+      </ParamField>
+      <ParamField body="legal_name" type="string">
+        At most 200 characters.
+      </ParamField>
+      <ParamField body="abn" type="string">
+        11-digit ABN.
+      </ParamField>
+      <ParamField body="business_email" type="string">
+        At most 254 characters.
+      </ParamField>
+      <ParamField body="business_phone" type="string">
+        E.164, for example +61400100201.
+      </ParamField>
+      <ParamField body="primary_contact_name" type="string">
+        At most 200 characters.
+      </ParamField>
+      <ParamField body="primary_contact_email" type="string">
+        At most 254 characters.
+      </ParamField>
+      <ParamField body="primary_contact_phone" type="string">
+        E.164.
+      </ParamField>
+      <ParamField body="primary_contact_role" type="string">
+        At most 120 characters.
+      </ParamField>
+      <ParamField body="address_line_1" type="string">
+        At most 200 characters.
+      </ParamField>
+      <ParamField body="address_line_2" type="string">
+        At most 200 characters.
+      </ParamField>
+      <ParamField body="suburb" type="string">
+        At most 120 characters.
+      </ParamField>
+      <ParamField body="state" type="string">
+        Australian state abbreviation.
+      </ParamField>
+      <ParamField body="postcode" type="string">
+        Postcode.
+      </ParamField>
+      <ParamField body="directory_status" type="string">
+        Values: `onboarding`, `active`, `inactive`, `suspended`.
+      </ParamField>
+      <ParamField body="is_preferred" type="boolean">
+        Is preferred.
+      </ParamField>
+      <ParamField body="capabilities" type="string[]">
+        Values: `solar`, `battery`, `solar_battery`.
+      </ParamField>
+      <ParamField body="service_regions" type="string[]">
+        Service region ids, keys or names from `list_installers` options. Up to 50 items.
+      </ParamField>
+      <ParamField body="work_types" type="string[]">
+        Work type ids, keys or names from `list_installers` options. Up to 50 items.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="add_capacity_periods" type="object[]">
+    `create_installer`, `update_installer_availability`: periods to publish. Up to 24 items.
+    <Expandable title="fields">
+      <ParamField body="starts_at" type="string" required>
+        Start; without an offset it is the organisation's local time.
+      </ParamField>
+      <ParamField body="ends_at" type="string" required>
+        End, after the start.
+      </ParamField>
+      <ParamField body="availability" type="string" required>
+        Published availability for the period. Values: `available`, `limited`, `unavailable`.
+      </ParamField>
+      <ParamField body="capacity_units" type="number" required>
+        Installation capacity units in the period; 0 when unavailable.
+      </ParamField>
+      <ParamField body="notes" type="string">
+        Internal note. At most 2,000 characters.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="remove_capacity_period_ids" type="uuid[]">
+    `update_installer_availability`: published period ids to remove (`get_installer`). Up to 24 items.
+  </ParamField>
+  <ParamField body="starts_at" type="string">
+    Schedule/`reschedule_installation`: start, for example 2026-12-03T08:00 (local) or with an offset.
+  </ParamField>
+  <ParamField body="ends_at" type="string">
+    Schedule/`reschedule_installation`: end, within 7 days of the start.
+  </ParamField>
+  <ParamField body="timezone" type="string">
+    IANA time zone for a booking; default the organisation's.
+  </ParamField>
+  <ParamField body="reason" type="string">
+    Reschedule/`cancel_installation`: why (required); shown on the booking history. At most 2,000 characters.
+  </ParamField>
+  <ParamField body="inventory_view" type="string">
+    `inventory`: stock (default) or purchase orders. Values: `stock`, `purchase_orders`.
+  </ParamField>
+  <ParamField body="stock_state" type="string">
+    `inventory` stock: filter by state; `low_or_out` = needs reordering. Values: `available`, `low_stock`, `out_of_stock`, `low_or_out`.
+  </ParamField>
+  <ParamField body="work_order" type="string">
+    `my_job`: visit id or FWO- reference from `my_jobs`.
+  </ParamField>
+  <ParamField body="target" type="string">
+    `diagnose`: what to check is unblocked: `next_stage` (default), `assign_installer` (pass installer to check one) or `schedule_installation`.
+  </ParamField>
+  <ParamField body="date" type="date">
+    `diagnose`: installation date to check installer availability and compliance, YYYY-MM-DD.
+  </ParamField>
+</Accordion>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list), and `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+### Example
+
+```json
+{ "action": "list_projects", "stage": "scheduled", "limit": 1 }
+```
+
+```json
+{
+  "items": [
+    {
+      "project_id": "5a9c2e74-3d18-4b06-9f51-c08e7b2d6a13",
+      "reference": "PRJ-000311",
+      "title": "Jane Citizen · Solar",
+      "status": "active",
+      "stage": "Scheduled",
+      "stage_key": "scheduled",
+      "customer": { "reference": "CUS-001042", "name": "Jane Citizen" },
+      "job": { "reference": "JOB-000120", "status": "scheduled", "type": "Solar installation" },
+      "installer": { "name": "Coastal Electrical", "reference": "INS-00001" },
+      "installation": {
+        "starts_at": "2026-12-18T08:00+11:00",
+        "ends_at": "2026-12-18T16:00+11:00",
+        "status": "confirmed"
+      },
+      "location": "Geelong VIC 3220",
+      "system": { "solar_kw": 6.6, "panels": 15 }
+    }
+  ]
+}
+```
+
+## upload_job_attachment
+
+**Read and write** · Administrator, Operations, Sales manager, Sales, Finance, Installer
+
+Adds a file to a project or job, or lists its files. Uploads save at once, with no preview. Customers aren't told.
+
+- Office roles add files to a project's folders. Sales can do this for their own or unassigned customers.
+- Installers add photos and videos to their own visits with `work_order`.
+
+Send the file in one of three ways:
+
+| Field | Limit |
+| --- | --- |
+| `file.base64`, with `file_name` and `mime_type` | 3 MB |
+| `file.download_url`, a public `https` link to the file | 25 MB |
+| `file_path`, only through the [local bridge](/developers/mcp-server#use-a-local-stdio-client) | 3 MB |
+
+PDF, JPEG, PNG, HEIC, HEIF, MP4, MOV and WebM files work. Installers can't upload PDF or WebM.
+
+### Parameters
+
+<Accordion title="All parameters (12)">
+  <ParamField body="action" type="string" default="upload">
+    Upload (default) or list. Values: `upload`, `list`.
+  </ParamField>
+  <ParamField body="project" type="string">
+    Office: project id or PRJ- reference (`list_projects` or `search_records`).
+  </ParamField>
+  <ParamField body="job" type="string">
+    Office: job id or JOB- reference; the file is saved on the job's project, labelled with the job.
+  </ParamField>
+  <ParamField body="work_order" type="string">
+    Installers: your visit id or FWO- reference (`update_project_operations` `my_jobs`).
+  </ParamField>
+  <ParamField body="file" type="object">
+    `upload`: base64 with `file_name` and `mime_type`, or `download_url`.
+    <Expandable title="fields">
+      <ParamField body="file_name" type="string">
+        File name with extension, for example roof-north.jpg. At most 255 characters.
+      </ParamField>
+      <ParamField body="mime_type" type="string">
+        One of application/pdf, image/jpeg, image/png, image/heic, image/heif, video/mp4, video/quicktime, video/webm.
+      </ParamField>
+      <ParamField body="base64" type="string">
+        Standard base64 of the file, at most 3 MB decoded (a data: URL is accepted).
+      </ParamField>
+      <ParamField body="download_url" type="string">
+        Public https link to the file itself; ArcSolar downloads it (at most 25 MB).
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="file_path" type="string">
+    Only through the local ArcSolar stdio bridge: path of a file on this computer. At most 1,024 characters.
+  </ParamField>
+  <ParamField body="title" type="string">
+    Office: file title (default: the file name). At most 120 characters.
+  </ParamField>
+  <ParamField body="label" type="string">
+    Office: short label (a job reference is added automatically).
+  </ParamField>
+  <ParamField body="category" type="string">
+    Office: folder; default general. coes = Certificate of Electrical Safety. Values: `general`, `warranty`, `coes`, `installation_photos`.
+  </ParamField>
+  <ParamField body="note" type="string">
+    Installers: note saved with the photo. At most 500 characters.
+  </ParamField>
+</Accordion>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+### Example
+
+```json
+{
+  "action": "upload",
+  "project": "PRJ-000311",
+  "category": "installation_photos",
+  "title": "North roof",
+  "file": { "download_url": "https://files.example.com/roof-north.jpg" }
+}
+```
+
+<NextGuide href="/developers/tools/catalogue" title="Update products and prices" />

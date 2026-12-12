@@ -1,0 +1,68 @@
+---
+title: "Build with ArcSolar"
+sidebarTitle: "Overview"
+description: "Read and update ArcSolar from your own scripts, agents and apps, and send leads in from any system."
+icon: "code"
+keywords:
+  - "API"
+  - "developer"
+  - "MCP"
+  - "integration"
+  - "webhook"
+  - "REST"
+  - "SDK"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+ArcSolar gives developers one main API and two simple feeds.
+
+| Use | To | Sign in with |
+| --- | --- | --- |
+| [**MCP server**](/developers/mcp-server) | Read and update customers, quotes, projects, tasks, products and reports | OAuth 2.1, or a personal access token |
+| [**Lead webhooks**](/developers/lead-webhooks) (Beta) | Send leads into ArcSolar from a form, supplier or another CRM | A secret URL |
+| [**Calendar feed**](/developers/calendar-feed) | Show ArcSolar events in another calendar | A secret URL |
+
+<Info>
+Only want to use ArcSolar in Claude, ChatGPT or Cursor? You don't need to write code. See [Connect an AI app](/ai-apps/connect).
+</Info>
+
+## The MCP server is the API
+
+The ArcSolar API uses the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It's JSON-RPC 2.0 over HTTPS, so you can call it in two ways:
+
+- **From an AI agent or app.** Any MCP client discovers ArcSolar's tools by itself.
+- **From ordinary code.** Send a `POST` with a token and read JSON back. No AI model is involved.
+
+```text
+https://app.arcsolar.com.au/mcp
+```
+
+There are [22 tools](/developers/tools/overview). Each one takes JSON arguments and returns JSON.
+
+## What you can build
+
+- Copy new leads and won deals into a spreadsheet or data warehouse
+- Create a follow-up task when something happens in another system
+- Update your price book from a supplier's price list
+- An internal assistant that answers "where is this job up to?"
+- A morning summary of calls, quotes and overdue tasks
+
+## How access works
+
+- Every call acts as **one ArcSolar person**, with exactly that person's role and permissions. See [Roles and permissions](/setup/roles).
+- A call works in **one organisation** at a time.
+- Most changes take two calls: a [preview, then a confirmation](/developers/making-changes).
+- Every tool call is recorded in **Settings → AI apps → Recent AI activity**.
+
+Every role in every workspace can use the API. There's nothing to turn on.
+
+## Not available
+
+- **A general REST API.** Other addresses under `app.arcsolar.com.au/api` serve ArcSolar's own apps. They aren't supported for outside use and can change without notice.
+- **Outgoing webhooks.** ArcSolar can't call your server when something changes yet. [Poll for changes](/developers/recipes#check-for-changes) instead.
+- **Some actions.** Billing, payments, role changes, phone number purchases, Amy's settings, free-form customer messages and permanent deletion stay in ArcSolar. See [What AI apps can never do](/ai-apps/overview#what-ai-apps-can-never-do).
+
+Need something that isn't here? Email **[support@arcsolar.com.au](mailto:support@arcsolar.com.au)** and tell us what you're building.
+
+<NextGuide href="/developers/quickstart" title="Make your first call" />
