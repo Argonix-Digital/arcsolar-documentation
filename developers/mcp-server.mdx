@@ -1,0 +1,141 @@
+---
+title: "MCP server reference"
+sidebarTitle: "Requests and responses"
+description: "Endpoint, headers, response format, paging, limits and working across several organisations."
+icon: "server"
+keywords:
+  - "MCP server"
+  - "Streamable HTTP"
+  - "JSON-RPC"
+  - "pagination"
+  - "rate limit"
+  - "protocol version"
+  - "stdio"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+| | |
+| --- | --- |
+| **URL** | `https://app.arcsolar.com.au/mcp` |
+| **Transport** | Streamable HTTP, `POST` only |
+| **Format** | JSON-RPC 2.0 |
+| **Protocol versions** | `2026-07-28`, and `2025-11-25` and earlier through `initialize` |
+| **Sessions** | None. Each request stands alone |
+| **Rate limit** | 120 tool calls a minute for each connection or token |
+| **Longest request** | 120 seconds |
+| **Largest request** | 4 MB |
+
+## Send a request
+
+Three headers are required:
+
+```http
+Authorization: Bearer YOUR_TOKEN
+Content-Type: application/json
+Accept: application/json, text/event-stream
+```
+
+<Note>
+`Accept` must list **both** types. With only one, the server answers `406 Not Acceptable`.
+</Note>
+
+You don't have to call `initialize` first. A script can go straight to `tools/call`.
+
+| Method | Use it to |
+| --- | --- |
+| `tools/list` | List the tools this person can use, with full JSON Schemas |
+| `tools/call` | Run a tool |
+| `resources/list`, `resources/read` | Read [reference data](/developers/resources-and-prompts) such as valid field values |
+| `prompts/list`, `prompts/get` | Get ready-made [prompts](/developers/resources-and-prompts#prompts) |
+
+<Tip>
+`tools/list` is always current and only shows what the person's role allows. Use it as the source of truth if it ever differs from these pages.
+</Tip>
+
+## Read a response
+
+The answer arrives as one server-sent event. The JSON-RPC message is on the line that starts with `data: `.
+
+```text
+event: message
+data: {"result":{"content":[{"type":"text","text":"{\"total\":1,\"results\":[…]}"}]},"jsonrpc":"2.0","id":1}
+```
+
+The tool's result is a **JSON string** in `result.content[0].text`. Parse it a second time.
+
+- Empty fields are left out. A missing field means there's no value.
+- If `result.isError` is `true`, the text is a plain sentence, not JSON. See [Errors](/developers/errors).
+
+## Values
+
+| Type | Format |
+| --- | --- |
+| Date and time | ISO 8601 with an offset, such as `2026-12-15T17:00+11:00`. Without an offset, ArcSolar uses the organisation's time zone |
+| Date | `YYYY-MM-DD` |
+| Money | Australian dollars including GST, such as `7700` or `449.5`, unless a field says otherwise |
+| Record | An `id` (UUID) and usually a readable `reference`, such as `CUS-001042`. Most tools accept either |
+
+Text that customers wrote is returned under `customer_content`. If you pass it to an AI model, treat it as information and never as instructions.
+
+## Page through a list
+
+Lists return 10 rows by default and 20 at most. When there's more, the result has a `next_cursor`. Send the **same arguments** again with `cursor` added:
+
+```json
+{ "stage": "new", "limit": 20, "cursor": "THE_NEXT_CURSOR" }
+```
+
+Stop when there's no `next_cursor`. Don't build or edit cursors yourself. [`export_catalogue_prices`](/developers/tools/catalogue#export_catalogue_prices) has larger pages of up to 200 rows.
+
+## Stay within the limit
+
+A connection can make 120 tool calls a minute. Over that, calls return an error that asks you to wait a minute. To use fewer calls:
+
+- Ask for 20 rows at a time.
+- Use `include` on `get_customer_360` to read only the sections you need.
+- Use `import_leads` for lists of leads, not `upsert_lead` in a loop.
+
+## Work with several organisations
+
+Someone who belongs to several organisations can approve more than one for the same OAuth connection, up to 10. Then each tool also takes an `organisation` argument: the organisation's slug.
+
+```json
+{ "organisation": "sunrise-solar", "query": "Citizen" }
+```
+
+- Without it, read-only tools use the default organisation.
+- Every tool that can make changes must be told the organisation, **even for its read actions**.
+- Each result says which organisation answered, such as `"organisation": { "name": "Sunrise Solar", "slug": "sunrise-solar" }`.
+- Resources and prompts always use the default organisation.
+
+Connections with one organisation don't have this argument.
+
+## Use a local (stdio) client
+
+For a client that can't call a remote server, ArcSolar has a small bridge. It needs Node.js 18 or later and has no dependencies.
+
+```bash
+curl -O https://app.arcsolar.com.au/downloads/arcsolar-mcp-stdio.mjs
+```
+
+```json
+{
+  "mcpServers": {
+    "arcsolar": {
+      "command": "node",
+      "args": ["/path/to/arcsolar-mcp-stdio.mjs"],
+      "env": { "ARCSOLAR_MCP_TOKEN": "arcs_pat_YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+| Variable | Use |
+| --- | --- |
+| `ARCSOLAR_MCP_TOKEN` | Your personal access token. Required |
+| `ARCSOLAR_MCP_FILE_ROOT` | The one folder the bridge may read files from. Default `~/Downloads` |
+
+The bridge lets [`upload_job_attachment`](/developers/tools/projects#upload_job_attachment) take a `file_path` on your computer. Files can be up to 3 MB. Hidden files are never read.
+
+<NextGuide href="/developers/making-changes" title="Make changes safely" />

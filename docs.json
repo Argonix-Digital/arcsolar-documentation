@@ -147,6 +147,38 @@
             ]
           },
           {
+            "group": "Developers",
+            "expanded": false,
+            "pages": [
+              "developers/overview",
+              "developers/quickstart",
+              "developers/authentication",
+              "developers/mcp-server",
+              "developers/making-changes",
+              "developers/errors",
+              {
+                "group": "Tool reference",
+                "expanded": false,
+                "pages": [
+                  "developers/tools/overview",
+                  "developers/tools/records",
+                  "developers/tools/leads",
+                  "developers/tools/tasks-and-calendar",
+                  "developers/tools/quotes",
+                  "developers/tools/projects",
+                  "developers/tools/catalogue",
+                  "developers/tools/communications",
+                  "developers/tools/reporting",
+                  "developers/tools/team-and-support"
+                ]
+              },
+              "developers/resources-and-prompts",
+              "developers/lead-webhooks",
+              "developers/calendar-feed",
+              "developers/recipes"
+            ]
+          },
+          {
             "group": "Sales onboarding",
             "expanded": false,
             "pages": [
@@ -277,7 +309,7 @@
   "markdown": {
     "instructions": [
       "## What this documentation covers",
-      "This is the documentation for ArcSolar, the solar-retailer operating system: the web app a solar retailer uses to run quoting, sales, installation, rebates, inventory and reporting. ArcSolar is a hosted web application at https://app.arcsolar.com.au. There is no public API for most workflows, so agentic operation of ArcSolar is UI-driven. Navigate the app, read the labels and controls, and act through the interface, unless a page explicitly documents an API, contract or integration endpoint.",
+      "This is the documentation for ArcSolar, the solar-retailer operating system: the web app a solar retailer uses to run quoting, sales, installation, rebates, inventory and reporting. ArcSolar is a hosted web application at https://app.arcsolar.com.au. The public API is the ArcSolar MCP server at https://app.arcsolar.com.au/mcp (JSON-RPC over Streamable HTTP, OAuth 2.1 or a personal access token). It covers customers, leads, quotes, projects, tasks, calendar, catalogue, communications history, reporting and team, and is documented under /developers. Inbound leads can also be posted to a lead webhook. There is no general REST API and there are no outgoing webhooks: other /api routes are internal and unsupported. For anything the MCP server does not cover, operate ArcSolar through its interface: navigate the app, read the labels and controls, and act there.",
       "",
       "## How to read these pages",
       "- Pages are split by audience using Mintlify's Visibility component, and this split is deliberate. Sections marked 'for agents' are hidden on the website and appear only in the Markdown you are reading. They are the authoritative behavioural specification for the page. Where the remaining human-facing prose and an agent section disagree, the agent section is correct.",

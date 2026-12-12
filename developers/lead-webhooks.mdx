@@ -1,0 +1,164 @@
+---
+title: "Lead webhook reference"
+sidebarTitle: "Lead webhooks"
+description: "Post a lead to ArcSolar from a website form, supplier, Zapier or another CRM."
+icon: "webhook"
+tag: "Beta"
+keywords:
+  - "lead webhook"
+  - "inbound webhook"
+  - "Zapier"
+  - "Make"
+  - "website form"
+  - "lead API"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+A lead webhook is the easiest way to get leads into ArcSolar. Send one `POST` for each lead. No token or library is needed.
+
+## Get a URL
+
+An Administrator, Operations or Finance member creates it in **Settings → Retailer Settings → Integrations → Lead webhooks**. See [the steps](/integrations/lead-suppliers#add-a-lead-webhook). It looks like this:
+
+```text
+https://app.arcsolar.com.au/api/webhooks/leads/lwh_YOUR_SECRET
+```
+
+Create one webhook for each source. Its name becomes the lead source in ArcSolar and in reports. You can have up to 100.
+
+<Warning>
+The URL is a password. Call it from a server, never from code in a web page. If it leaks, select **Create new URL**. The old one stops at once.
+</Warning>
+
+## Send a lead
+
+<CodeGroup>
+
+```bash cURL
+curl -s "$ARCSOLAR_LEAD_WEBHOOK_URL" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "lead_id": "WEB-1001",
+    "first_name": "Jane",
+    "last_name": "Citizen",
+    "email": "jane.citizen@example.com",
+    "phone": "0400 000 000",
+    "address_line_1": "1 Example Street",
+    "suburb": "Geelong",
+    "state": "VIC",
+    "postcode": "3220",
+    "service": "Solar and battery",
+    "quarterly_bill": "$650",
+    "notes": "Please call after 5 pm."
+  }'
+```
+
+```ts TypeScript
+const response = await fetch(process.env.ARCSOLAR_LEAD_WEBHOOK_URL!, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    lead_id: "WEB-1001",
+    full_name: "Jane Citizen",
+    email: "jane.citizen@example.com",
+    phone: "0400 000 000",
+    address: "1 Example Street, Geelong VIC 3220",
+    service: "Solar and battery",
+  }),
+});
+
+if (response.status === 429 || response.status === 503) {
+  // Safe to try again later with the same lead_id.
+}
+console.log(response.status, await response.json());
+```
+
+```python Python
+import os
+
+import requests
+
+response = requests.post(
+    os.environ["ARCSOLAR_LEAD_WEBHOOK_URL"],
+    json={
+        "lead_id": "WEB-1001",
+        "full_name": "Jane Citizen",
+        "email": "jane.citizen@example.com",
+        "phone": "0400 000 000",
+        "address": "1 Example Street, Geelong VIC 3220",
+        "service": "Solar and battery",
+    },
+    timeout=30,
+)
+print(response.status_code, response.json())
+```
+
+</CodeGroup>
+
+```json
+{ "status": "created", "id": "7d1f3c86-2f0c-4a39-9c1e-8f5a2f0f6b11" }
+```
+
+JSON and form posts (`application/x-www-form-urlencoded`) both work. Send one lead in each request, at most 64 KB. A lead inside `lead`, `data`, `contact`, `customer`, `payload`, `fields`, `body` or `record` is found too.
+
+## Fields
+
+A lead needs a **name**, and a valid **phone or email**. Everything else is optional. Names ignore capitals and punctuation, so `firstName`, `First Name` and `first_name` are the same.
+
+| Field | Also accepted | Notes |
+| --- | --- | --- |
+| `lead_id` | `external_id`, `id`, `reference`, `submission_id`, `uuid` | Your ID. Stops the same lead being added twice |
+| `first_name`, `last_name` | `fname`, `lname`, `given_name`, `surname` | |
+| `full_name` | `name`, `customer_name`, `contact_name` | Use this if you don't split names. At most 200 characters |
+| `company` | | Used as the name if there isn't one |
+| `email` | `email_address`, `contact_email` | |
+| `phone` | `mobile`, `phone_number`, `mobile_number`, `tel` | |
+| `address_line_1` | `street_address`, `street`, `address1` | |
+| `suburb` | `city`, `town`, `locality` | |
+| `state` | `region`, `province` | |
+| `postcode` | `postal_code`, `zip` | Four digits |
+| `address` | `full_address`, `property_address`, `installation_address` | One line, such as "1 Example Street, Geelong VIC 3220" |
+| `service` | `product_type`, `lead_type` | What they're interested in |
+| `notes` | `message`, `comments`, `enquiry`, `description` | |
+| `submitted_at` | `created_at`, `lead_date`, `timestamp` | When they enquired |
+
+The site address is saved only when the street, suburb, state and postcode are all there.
+
+**Other fields** are kept on a pinned note, up to 40 of them, so staff can see answers such as `quarterly_bill`. ArcSolar drops fields that look like passwords, tokens or card numbers. Lists of objects are ignored.
+
+## Responses
+
+| Status | Body | Meaning |
+| --- | --- | --- |
+| `201` | `{"status":"created","id":"…"}` | New lead added |
+| `201` | `{"status":"linked","id":"…"}` | Matched an existing customer by phone or email |
+| `200` | `{"status":"duplicate","id":"…"}` | Already received. Nothing changed |
+| `202` | `{"status":"accepted","review":true,"id":"…"}` | Saved, but someone needs to check which customer it matches |
+| `400` | `{"error":"invalid_payload"}` | No name, or no valid phone or email |
+| `403` | `{"error":"paused"}` | The webhook is paused in ArcSolar |
+| `404` | `{"error":"not_found"}` | The URL is wrong, was replaced or was deleted |
+| `405` | | You didn't use `POST` |
+| `413` | `{"error":"payload_too_large"}` | Over 64 KB |
+| `429` | `{"error":"rate_limited"}` | Over 60 new leads a minute. Wait for the `Retry-After` time |
+| `503` | `{"error":"unavailable"}` | Temporary problem. Try again |
+
+**Retry only `429` and `503`.** Always send the same `lead_id` when you retry. Without one, ArcSolar compares the lead's contents instead.
+
+## What happens next
+
+1. The lead appears in the **New** pipeline stage with your webhook as its source.
+2. It's shared out to your sales team in turn.
+3. If Amy, ArcSolar's AI appointment setter, is set to contact new leads, she may call or text this one. Use a test lead you're happy to be contacted about.
+
+To check the connection without adding a lead, use **Send test lead** in the webhook's menu.
+
+## Lead webhook or `import_leads`?
+
+| Use a lead webhook for | Use [`import_leads`](/developers/tools/leads#import_leads) for |
+| --- | --- |
+| Leads as they arrive, one at a time | A list of up to 2,000 leads |
+| Systems that can only send a web request | Choosing the owner of each lead |
+| Sharing leads out automatically | Checking every row before it's saved |
+
+<NextGuide href="/developers/calendar-feed" title="Subscribe to a calendar" />

@@ -1,0 +1,434 @@
+---
+title: "Catalogue and pricing"
+sidebarTitle: "Catalogue and pricing"
+description: "Reference for searching, updating, archiving and exporting products and prices."
+icon: "tags"
+keywords:
+  - "search_product_catalogue"
+  - "upsert_catalogue_pricing"
+  - "archive_catalogue_items"
+  - "export_catalogue_prices"
+  - "price list"
+  - "CEC"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## search_product_catalogue
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance
+
+Has three modes:
+
+| `mode` | What it does |
+| --- | --- |
+| `catalogue` (default) | Searches your own products and sell prices |
+| `approved` | Searches an approved or reference equipment list. Set `list` |
+| `match` | Compares up to 50 supplier price-list `lines` with your products |
+
+Sales roles see active products and sell prices. Administrators, Operations and Finance can add `include_costs`.
+
+In `match` mode, each line comes back as `existing`, `ambiguous`, `close_match_needs_confirmation` or `not_in_catalogue`. Ask a person about the middle two.
+
+<Note>
+Being on a list doesn't prove a product is eligible for a rebate. The EV charger list is a market list, not an approval register.
+</Note>
+
+### Parameters
+
+<Accordion title="All parameters (18)">
+  <ParamField body="mode" type="string" default="catalogue">
+    What to do. See the table above. Values: `catalogue`, `approved`, `match`.
+  </ParamField>
+  <ParamField body="query" type="string">
+    `catalogue`/`approved`: words to find (SKU, name, brand, model); sizes like '440w' or '13.5 kWh' work.
+  </ParamField>
+  <ParamField body="product_id" type="uuid">
+    `catalogue`: one exact product.
+  </ParamField>
+  <ParamField body="sku" type="string">
+    `catalogue`: one exact SKU. At most 120 characters.
+  </ParamField>
+  <ParamField body="category" type="string">
+    `catalogue`: category key or name. At most 160 characters.
+  </ParamField>
+  <ParamField body="status" type="string">
+    `catalogue`: product status filter. Values: `active`, `draft`, `inactive`, `discontinued`.
+  </ParamField>
+  <ParamField body="pricing_state" type="string">
+    `catalogue`: e.g. `missing_price` or `draft_price`. Values: `draft`, `inactive`, `upon_request`, `draft_price`, `priced_in_other_brand`, `missing_price`, `review_due`, `current`.
+  </ParamField>
+  <ParamField body="selling_brand_id" type="uuid">
+    `catalogue`: show prices from this selling brand's own price book (ids in `selling_brands`).
+  </ParamField>
+  <ParamField body="include_costs" type="boolean">
+    `catalogue`/`match`: add supplier costs. Administrators, Operations and Finance only.
+  </ParamField>
+  <ParamField body="list" type="string">
+    `approved`: which list to search (required). Values: `panel`, `inverter`, `battery`, `battery_module`, `ev_charger`, `air_conditioner`, `hot_water_heat_pump`.
+  </ParamField>
+  <ParamField body="strict_cec" type="boolean">
+    `approved`: only models CEC-approved and current for quoting (panel, inverter, battery).
+  </ParamField>
+  <ParamField body="phase" type="string">
+    `approved`: required with `strict_cec` for inverters. Values: `single`, `three`.
+  </ParamField>
+  <ParamField body="battery_ready" type="boolean">
+    `approved`: strict inverters that can run a battery.
+  </ParamField>
+  <ParamField body="model_id" type="uuid">
+    `approved`: one exact equipment model.
+  </ParamField>
+  <ParamField body="lines" type="object[]">
+    `match`: 1 to 50 lines extracted from the supplier list (required).
+    <Expandable title="fields">
+      <ParamField body="ref" type="string">
+        Your own reference for the line (for example 'p2 r14'); echoed back.
+      </ParamField>
+      <ParamField body="manufacturer" type="string">
+        Manufacturer or brand exactly as printed, e.g. 'Jinko'. At most 160 characters.
+      </ParamField>
+      <ParamField body="model" type="string">
+        Model or part number exactly as printed. Matched against SKUs, manufacturer SKUs and models. At most 160 characters.
+      </ParamField>
+      <ParamField body="description" type="string">
+        The line's own words when it names no model, e.g. 'Fox EQ 18.64 kWh 5 kW 1P'.
+      </ParamField>
+      <ParamField body="kind" type="string">
+        Product type, which selects the approved list to check. Values: `solar_panel`, `inverter`, `battery`, `battery_module`, `solar_system`, `ev_charger`, `hot_water_heat_pump`, `air_conditioner`, `add_on`, `labour_service`, `other`.
+      </ParamField>
+      <ParamField body="section" type="string">
+        Section heading the line sits under, when brand or phase is only there. At most 200 characters.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="supplier_id" type="uuid">
+    `match`: compare supplier part numbers of this supplier only (Administrators, Operations, Finance).
+  </ParamField>
+</Accordion>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+### Example result
+
+```json
+{
+  "mode": "catalogue",
+  "products": [
+    {
+      "product_id": "c4b7e912-6d3f-4a80-b25e-19f8a0d3c657",
+      "sku": "PRD-000024",
+      "name": "13.5 kWh Example battery",
+      "brand": "Example Energy",
+      "category": "battery",
+      "status": "active",
+      "pricing_state": "current",
+      "sell_price": { "amount_aud": 8000, "includes_gst": true, "price_book": "Standard AUD" },
+      "record_version": 3
+    }
+  ],
+  "total": 25,
+  "next_cursor": "eyJvIjoxfQ"
+}
+```
+
+## upsert_catalogue_pricing
+
+**Read and write** · Administrator, Operations
+
+Creates products and updates sell prices and supplier costs, up to 200 at once. The first call is always a dry run.
+
+- **Update a product:** send its `product_id` or `sku`.
+- **Create a product:** leave both out. ArcSolar gives it a SKU. New panels, inverters and batteries also need `equipment` details from `mode: "approved"`.
+- **Costs and prices are different.** A supplier's price list is usually your cost, so use `supplier_cost`. Use `sell_prices` for what customers pay.
+- **Prices are drafts** unless `publish` is `true`. Published prices are live for quoting straight away.
+
+### Parameters
+
+<ParamField body="items" type="object[]" required>
+  1 to 200 products. Split longer price lists into several calls.
+  <Expandable title="fields">
+    <ParamField body="ref" type="string">
+      Your reference for the row (e.g. 'page 2 row 14'); echoed back in the plan.
+    </ParamField>
+    <ParamField body="product_id" type="uuid">
+      Existing product to update, from `search_product_catalogue`.
+    </ParamField>
+    <ParamField body="sku" type="string">
+      ArcSolar SKU. An existing SKU updates that product; a new SKU creates a product with it. Omit both to create a product with the next ArcSolar SKU. At most 120 characters.
+    </ParamField>
+    <ParamField body="create_new" type="boolean">
+      True only when the person confirmed this is a new product although it resembles an existing one.
+    </ParamField>
+    <ParamField body="name" type="string">
+      Product name (required for a new product). At most 240 characters.
+    </ParamField>
+    <ParamField body="category" type="string">
+      Category key or name, e.g. `solar_panel`, inverter, battery, `battery_module`, `solar_system`, `ev_charger`. At most 160 characters.
+    </ParamField>
+    <ParamField body="brand" type="string">
+      Manufacturer brand. An unknown brand is created; the plan warns first. At most 160 characters.
+    </ParamField>
+    <ParamField body="model" type="string">
+      Batteries and solar systems keep no model: name the equipment in name or specification. At most 160 characters.
+    </ParamField>
+    <ParamField body="manufacturer_sku" type="string">
+      Manufacturer part number. At most 120 characters.
+    </ParamField>
+    <ParamField body="product_kind" type="string">
+      Values: `equipment`, `labour`, `service`, `stock_item`.
+    </ParamField>
+    <ParamField body="unit" type="string">
+      Unit of measure. New products: each. Values: `each`, `hour`, `metre`, `pack`.
+    </ParamField>
+    <ParamField body="status" type="string">
+      Product status. New products default to draft. Values: `active`, `draft`, `inactive`, `discontinued`.
+    </ParamField>
+    <ParamField body="pricing_method" type="string">
+      Values: `fixed`, `upon_request`.
+    </ParamField>
+    <ParamField body="track_inventory" type="boolean">
+      Equipment and stock items only. New products: false.
+    </ParamField>
+    <ParamField body="phase" type="string">
+      Electrical phase, where the category requires it. Values: `1`, `3`, `both`.
+    </ParamField>
+    <ParamField body="specification" type="string">
+      At most 2,000 characters.
+    </ParamField>
+    <ParamField body="package_tier" type="string">
+      Batteries only. Values: `essential`, `just_better`, `pro`, `ultra`.
+    </ParamField>
+    <ParamField body="battery_model" type="string">
+      Batteries. Defaults to the linked CEC battery model. At most 160 characters.
+    </ParamField>
+    <ParamField body="inverter_model" type="string">
+      Batteries: the paired inverter model. At most 160 characters.
+    </ParamField>
+    <ParamField body="base_inverter_model" type="string">
+      Solar systems: the inverter model. At most 160 characters.
+    </ParamField>
+    <ParamField body="nominal_capacity_kwh" type="number">
+      Nominal capacity kwh.
+    </ParamField>
+    <ParamField body="usable_capacity_kwh" type="number">
+      Usable capacity kwh.
+    </ParamField>
+    <ParamField body="capacity_kw" type="number">
+      Solar systems: system size in kW.
+    </ParamField>
+    <ParamField body="inverter_capacity_kw" type="number">
+      Inverter capacity kw.
+    </ParamField>
+    <ParamField body="service_states" type="string[]">
+      States the product is sold in. Required for new solar panels and systems. Values: `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`.
+    </ParamField>
+    <ParamField body="solar_panel_group" type="string">
+      Solar panels/systems: lowercase shared-pricing group key.
+    </ParamField>
+    <ParamField body="panel_wattage_w" type="number">
+      Panel wattage w.
+    </ParamField>
+    <ParamField body="panel_count" type="integer">
+      Panel count.
+    </ParamField>
+    <ParamField body="equipment" type="object">
+      CEC equipment references from mode=approved (`equipment_ref`). Required for new equipment products. A solar system links panel and inverter together: give both or neither.
+      <Expandable title="fields">
+        <ParamField body="panel" type="object">
+          Panel.
+          <Expandable title="fields">
+            <ParamField body="model_id" type="uuid" required>
+              `model_id` from `search_product_catalogue` mode=approved.
+            </ParamField>
+            <ParamField body="version" type="integer" required>
+              Version from the same result.
+            </ParamField>
+          </Expandable>
+        </ParamField>
+        <ParamField body="inverter" type="object">
+          Inverter.
+          <Expandable title="fields">
+            <ParamField body="model_id" type="uuid" required>
+              `model_id` from `search_product_catalogue` mode=approved.
+            </ParamField>
+            <ParamField body="version" type="integer" required>
+              Version from the same result.
+            </ParamField>
+          </Expandable>
+        </ParamField>
+        <ParamField body="battery" type="object">
+          Battery.
+          <Expandable title="fields">
+            <ParamField body="model_id" type="uuid" required>
+              `model_id` from `search_product_catalogue` mode=approved.
+            </ParamField>
+            <ParamField body="version" type="integer" required>
+              Version from the same result.
+            </ParamField>
+          </Expandable>
+        </ParamField>
+        <ParamField body="battery_module" type="object">
+          Battery module.
+          <Expandable title="fields">
+            <ParamField body="model_id" type="uuid" required>
+              `model_id` from `search_product_catalogue` mode=approved.
+            </ParamField>
+            <ParamField body="version" type="integer" required>
+              Version from the same result.
+            </ParamField>
+          </Expandable>
+        </ParamField>
+      </Expandable>
+    </ParamField>
+    <ParamField body="electrification" type="object">
+      EV/heat pump/air-con specification object exactly as returned by mode=approved.
+    </ParamField>
+    <ParamField body="sell_prices" type="object[]">
+      Sell prices, at most one per price book. Up to 5 items.
+      <Expandable title="fields">
+        <ParamField body="price_book" type="string">
+          Price book id or name, or a selling brand's name or id (its own book). Omit for the default price book. At most 200 characters.
+        </ParamField>
+        <ParamField body="amount_aud" type="number" required>
+          Sell price in AUD dollars, e.g. 6499 or 6499.5.
+        </ParamField>
+        <ParamField body="includes_gst" type="boolean" required>
+          True when `amount_aud` includes GST. Never assume: ask if the list is unclear.
+        </ParamField>
+        <ParamField body="effective_from" type="date">
+          YYYY-MM-DD the price applies from. Default: today in the organisation's time zone.
+        </ParamField>
+        <ParamField body="price_basis" type="string">
+          EV chargers, heat pumps and air conditioners only (required there). EV chargers: `before_rebates`. Values: `before_rebates`, `fixed_net`.
+        </ParamField>
+        <ParamField body="installation_basis" type="string">
+          EV chargers, heat pumps and air conditioners only (required there). Values: `equipment_only`, `installed_package`.
+        </ParamField>
+        <ParamField body="included_installation_keys" type="string[]">
+          `installed_package` only: the installation service keys the price includes. Up to 100 items.
+        </ParamField>
+        <ParamField body="change_reason" type="string">
+          Why the price changed, kept in the price history. At most 500 characters.
+        </ParamField>
+      </Expandable>
+    </ParamField>
+    <ParamField body="supplier_cost" type="object">
+      Your buy price from this supplier (a company cost).
+      <Expandable title="fields">
+        <ParamField body="supplier_id" type="uuid" required>
+          Supplier id (listed by `search_product_catalogue` with `include_costs`).
+        </ParamField>
+        <ParamField body="cost_aud" type="number" required>
+          Cost aud.
+        </ParamField>
+        <ParamField body="includes_gst" type="boolean" required>
+          True when `cost_aud` includes GST.
+        </ParamField>
+        <ParamField body="supplier_sku" type="string">
+          The supplier's own part number. Required for a new supplier offer. At most 120 characters.
+        </ParamField>
+        <ParamField body="preferred" type="boolean">
+          Preferred supplier for this product. Default: unchanged, or false.
+        </ParamField>
+        <ParamField body="effective_from" type="date">
+          YYYY-MM-DD; must be after the current offer's date. Default: today.
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="publish" type="boolean" default="false">
+  True publishes every sell price in this call, live for quoting immediately. Default false: drafts.
+</ParamField>
+<ParamField body="dry_run" type="boolean" default="true">
+  True (default) previews only. false applies, and needs the `confirm_token` from the preview.
+</ParamField>
+<ParamField body="confirm_token" type="string">
+  `confirm_token` from the dry run of exactly these items and publish value (valid 10 minutes).
+</ParamField>
+
+### Example
+
+```json
+{
+  "items": [
+    {
+      "ref": "row 14",
+      "sku": "PRD-000024",
+      "sell_prices": [{ "amount_aud": 8450, "includes_gst": true, "change_reason": "Supplier increase" }]
+    }
+  ],
+  "publish": true
+}
+```
+
+The dry run says what would happen to each item: `create`, `update_metadata`, `price_change`, `unchanged` or `blocked`, with any questions and warnings. To apply it, send the same `items` and `publish` with `"dry_run": false` and the `confirm_token`. The token lasts 10 minutes. If anything changed in the meantime, nothing is applied and you preview again.
+
+Some items can succeed while others fail. Check the result for each one.
+
+## archive_catalogue_items
+
+**Read and write** · Administrator, Operations
+
+Takes up to 20 products out of use. Changes are [previewed first](/developers/making-changes).
+
+| `mode` | What it does |
+| --- | --- |
+| `deactivate` (default) | Stops the product appearing on new quotes. You can undo this |
+| `archive` | **Permanent.** The product can't be restored and its SKU can't be used again. Needs `acknowledge: true` |
+
+### Parameters
+
+<ParamField body="mode" type="string" default="deactivate">
+  Deactivate (default, reversible) or archive (permanent, SKU reserved forever). Values: `deactivate`, `archive`.
+</ParamField>
+<ParamField body="items" type="object[]" required>
+  1 to 20 products, by `product_id` or sku.
+  <Expandable title="fields">
+    <ParamField body="product_id" type="uuid">
+      Product id from `search_product_catalogue`.
+    </ParamField>
+    <ParamField body="sku" type="string">
+      Product SKU, when you do not have the id. At most 120 characters.
+    </ParamField>
+    <ParamField body="expected_record_version" type="integer">
+      `record_version` you read; the item is refused if the product changed since.
+    </ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="new_status" type="string" default="inactive">
+  `deactivate` only: the status to set (default inactive). Values: `inactive`, `discontinued`.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+
+
+## export_catalogue_prices
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance
+
+Exports sell prices so you can edit them in a spreadsheet and load them again with `upsert_catalogue_pricing`. Use `format: "rows"` for JSON pages of 20 to 200, or `"csv"` for one block of up to 2,000 rows. Solar and battery prices are after STCs. Sales roles get active products and the default price book.
+
+### Parameters
+
+<ParamField body="price_book" type="string">
+  Price book id or name. Default: every price book you can read. At most 200 characters.
+</ParamField>
+<ParamField body="category" type="string">
+  Category key or name, e.g. `solar_panel`, inverter, battery, `ev_charger`. At most 160 characters.
+</ParamField>
+<ParamField body="query" type="string">
+  Words to match in SKU, name, brand or model. At most 160 characters.
+</ParamField>
+<ParamField body="format" type="string" default="rows">
+  `rows`: JSON rows, paged (limit 20 to 200). `csv`: one CSV text block, at most 2000 rows.
+</ParamField>
+<ParamField body="limit" type="integer">
+  `rows` only: rows per page, 20 to 200 (default 50).
+</ParamField>
+
+Also takes `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+<NextGuide href="/developers/tools/communications" title="Read calls and messages" />

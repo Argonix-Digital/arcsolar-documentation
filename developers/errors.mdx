@@ -1,0 +1,89 @@
+---
+title: "API errors"
+sidebarTitle: "Errors"
+description: "What each error means and whether to try again."
+icon: "triangle-exclamation"
+keywords:
+  - "401"
+  - "403"
+  - "406"
+  - "429"
+  - "503"
+  - "isError"
+  - "permission denied"
+  - "retry"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+Errors arrive in three places. Check them in this order.
+
+## 1. HTTP status
+
+| Status | Meaning | What to do |
+| --- | --- | --- |
+| `400` | The request or protocol version isn't valid | Fix the request |
+| `401` | The token is missing, expired or revoked | Refresh it, or ask the person to connect again |
+| `403` | The person can't use this organisation or their role isn't allowed | Don't retry. Check their access in ArcSolar |
+| `405` | You used `GET` or `DELETE` | Use `POST` |
+| `406` | `Accept` doesn't list both types | Send `Accept: application/json, text/event-stream` |
+| `503` | ArcSolar is temporarily unavailable | Wait, then try again |
+
+`401`, `403` and `503` return a short JSON body:
+
+```json
+{
+  "error": "invalid_request",
+  "error_description": "Sign in to ArcSolar to use this MCP server."
+}
+```
+
+## 2. JSON-RPC error
+
+The response has `error` instead of `result`. This is usually a wrong tool or method name, or a tool the person's role can't use.
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "error": { "code": -32602, "message": "Tool manage_team not found" } }
+```
+
+Call `tools/list` to see what's available.
+
+## 3. Tool error
+
+The call reached the tool, but it couldn't do the work. The HTTP status is `200` and `result.isError` is `true`. The text is one plain sentence that says what to change.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "isError": true,
+    "content": [{ "type": "text", "text": "customer is required when action is create_task." }]
+  }
+}
+```
+
+| The message says | What to do |
+| --- | --- |
+| Invalid arguments, a field is required, or valid options are… | Fix the argument it names |
+| No … was found that you can access | Use [`search_records`](/developers/tools/records#search_records) to get the right ID. The record may belong to someone else |
+| Permission denied | Don't retry. The person's role can't do this |
+| This ArcSolar connection is read-only | Use a token or connection with read and write access |
+| The record changed | Read it again, then retry with the new version |
+| More than 120 calls in the last minute | Wait a minute and make fewer calls |
+| ArcSolar took too long to answer | Ask for fewer rows or a shorter date range |
+| ArcSolar could not complete this request (reference …) | Try once more. If it fails again, send us the reference |
+
+<Note>
+There's no machine-readable code for tool errors. Don't match on the exact wording, because it can change. Show or log the message as it is.
+</Note>
+
+## When to try again
+
+- **Reading:** retry `503` and "temporarily unavailable" up to three times, waiting longer each time.
+- **Changing something:** [read the record first](/developers/making-changes#if-a-confirmation-times-out). The change may have been saved.
+- **Anything else:** retrying won't help until you change the request.
+
+Check [ArcSolar status](https://arcsolar.openstatus.dev) if many calls fail at once. For help, email **[support@arcsolar.com.au](mailto:support@arcsolar.com.au)** with the tool name, the time and the reference. Never send a token.
+
+<NextGuide href="/developers/tools/overview" title="Browse the tools" />

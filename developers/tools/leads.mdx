@@ -1,0 +1,283 @@
+---
+title: "Create and update leads"
+sidebarTitle: "Leads"
+description: "Reference for upsert_lead and import_leads."
+icon: "user-plus"
+keywords:
+  - "upsert_lead"
+  - "import_leads"
+  - "create lead"
+  - "bulk import"
+  - "CSV"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## upsert_lead
+
+**Read and write** · Administrator, Operations, Sales manager, Sales, Finance, External marketing
+
+Creates a lead or changes one. Every change is [previewed first](/developers/making-changes), and the preview includes a ready-made `confirm_with`.
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `list_options` | | Lists lead sources, owners, pipeline stages and loss reasons |
+| `create` | `name`, `lead_source_id`, and `email` or `phone` | Adds a lead in the New stage |
+| `update` | `customer` and the fields to change | Changes contact, site, energy or interest details |
+| `add_note` | `customer`, `note` | Adds an internal note |
+| `move_stage` | `customer`, `stage` | Moves the deal. Lost and Disqualified also need `loss_reason` |
+| `claim` | `customer` | Takes an unassigned New lead (Sales) |
+| `assign` | `customer`, `owner_member_id`, `reason` | Changes the owner |
+| `bulk_assign` | `selection` or `customer_ids`, `distribution`, `reason` | Moves up to 500 leads to one or more owners |
+
+<Note>
+Creating a lead can send your business's automatic welcome SMS, if you've turned that on.
+</Note>
+
+### Parameters
+
+<Accordion title="All parameters (30)">
+  <ParamField body="action" type="string" required>
+    What to do. See the table above. Values: `list_options`, `create`, `update`, `add_note`, `move_stage`, `claim`, `assign`, `bulk_assign`.
+  </ParamField>
+  <ParamField body="customer" type="string">
+    Customer id (uuid) or reference (CUS-…) from `search_records`. Required except for `list_options` and create.
+  </ParamField>
+  <ParamField body="name" type="string">
+    Customer's full name or business name (create, update). At most 200 characters.
+  </ParamField>
+  <ParamField body="email" type="string">
+    Email address. create needs email or phone. On update an empty string removes it. At most 254 characters.
+  </ParamField>
+  <ParamField body="phone" type="string">
+    Primary phone, Australian (0412 345 678) or international (+44…). On update an empty string removes it.
+  </ParamField>
+  <ParamField body="secondary_phone" type="string">
+    Second phone; empty string removes it.
+  </ParamField>
+  <ParamField body="address" type="object">
+    Installation site address. On create it is saved in a second confirmed step after the lead exists.
+    <Expandable title="fields">
+      <ParamField body="line1" type="string" required>
+        Street line, e.g. 12 Main Street.
+      </ParamField>
+      <ParamField body="line2" type="string">
+        Unit or building line. Omitted: kept when line1 is unchanged, otherwise cleared.
+      </ParamField>
+      <ParamField body="postcode" type="string" required>
+        Four-digit postcode.
+      </ParamField>
+      <ParamField body="state" type="string" required>
+        Australian state or territory. Values: `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`.
+      </ParamField>
+      <ParamField body="suburb" type="string" required>
+        Suburb or town. At most 120 characters.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="lead_source_id" type="uuid">
+    Lead source id from `list_options`. Required for create.
+  </ParamField>
+  <ParamField body="owner_member_id" type="uuid or null">
+    Owner member id from `list_options`. `create`: optional (Sales always own their leads). `assign`: required; null makes the lead unassigned.
+  </ParamField>
+  <ParamField body="note" type="string">
+    Internal note text, at most 5,000 characters. `add_note`: required. `create`: saved as the first note.
+  </ParamField>
+  <ParamField body="pin_note" type="boolean">
+    `add_note` only: pin the note on the record. Default false.
+  </ParamField>
+  <ParamField body="system_interest" type="string">
+    What the customer is interested in, e.g. '6.6 kW solar + 10 kWh battery'. Empty string clears.
+  </ParamField>
+  <ParamField body="priority" type="string">
+    Lead priority. Values: `low`, `normal`, `high`.
+  </ParamField>
+  <ParamField body="preferred_contact_method" type="string">
+    How they prefer to be contacted. Values: `any`, `email`, `phone`, `sms`.
+  </ParamField>
+  <ParamField body="nmi" type="string">
+    National Metering Identifier, 10–11 characters. Empty string clears.
+  </ParamField>
+  <ParamField body="electricity_retailer" type="string">
+    Current electricity retailer. Empty string clears. At most 120 characters.
+  </ParamField>
+  <ParamField body="average_quarterly_bill_aud" type="number or null">
+    Average quarterly electricity bill in AUD including GST, e.g. 450.5. null clears it.
+  </ParamField>
+  <ParamField body="customer_type" type="string">
+    Individual or organisation. Values: `individual`, `organisation`.
+  </ParamField>
+  <ParamField body="market_segment" type="string">
+    Residential or commercial. Values: `residential`, `commercial`.
+  </ParamField>
+  <ParamField body="stage" type="string">
+    `move_stage`: target pipeline stage id, key (e.g. quoted, won, lost) or name, from `list_options`.
+  </ParamField>
+  <ParamField body="loss_reason" type="string">
+    `move_stage` to a Lost or Disqualified stage: loss reason id or name from `list_options`. Required there. At most 120 characters.
+  </ParamField>
+  <ParamField body="opportunity_id" type="uuid">
+    `move_stage`: a specific opportunity id. Default: the customer's current opportunity.
+  </ParamField>
+  <ParamField body="reason" type="string">
+    `assign` and `bulk_assign`: why the owner is changing. Required (`bulk_assign`: 5–200 characters).
+  </ParamField>
+  <ParamField body="selection" type="object">
+    `bulk_assign`: choose leads by filter. Give selection or `customer_ids`, not both.
+    <Expandable title="fields">
+      <ParamField body="owner" type="string" required>
+        Whose leads to move: unassigned, a current owner's member id (e.g. a departed representative, from `list_options` or `search_records`), or any (only together with stage, `lead_source_id` or a created date).
+      </ParamField>
+      <ParamField body="stage" type="string">
+        Only leads at this pipeline stage (id, key or name from `list_options`).
+      </ParamField>
+      <ParamField body="lead_source_id" type="uuid">
+        Only leads from this lead source (id from `list_options`).
+      </ParamField>
+      <ParamField body="created_from" type="string">
+        Only leads first seen on or after this date (YYYY-MM-DD, workspace time zone).
+      </ParamField>
+      <ParamField body="created_to" type="string">
+        Only leads first seen on or before this date (YYYY-MM-DD, workspace time zone).
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="customer_ids" type="string[]">
+    `bulk_assign`: explicit customer ids or CUS-… references, at most 500.
+  </ParamField>
+  <ParamField body="distribution" type="object">
+    `bulk_assign`: who gets the leads. Use either \{"mode":"single","`member_id`":"…"\} for one owner (null for unassigned), or \{"mode":"`round_robin`","`member_ids`":["…","…"]\} to share them evenly between 2 to 50 owners.
+  </ParamField>
+  <ParamField body="acknowledge_duplicates" type="boolean">
+    `create` only: true re-sends a create that returned `duplicate_review`, after the person confirmed it is a different customer.
+  </ParamField>
+</Accordion>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+### Create a lead
+
+First call `list_options` to get a `lead_source_id`. Then:
+
+```json
+{
+  "action": "create",
+  "name": "Jane Citizen",
+  "email": "jane.citizen@example.com",
+  "phone": "0400 000 000",
+  "lead_source_id": "2f6f0d1e-0b1a-4c55-8a3e-5d1c7e9b4f20",
+  "system_interest": "6.6 kW solar + 10 kWh battery"
+}
+```
+
+After you confirm, the result can be:
+
+| `status` | What to do |
+| --- | --- |
+| `created` | Done. If you sent an address or other details, `follow_up` has a second preview. Confirm it with `follow_up.confirm_with` |
+| `duplicate_review` | Nothing was created. `matches` lists customers with the same email or phone. Update that customer, or confirm with `acknowledge_duplicates: true` if it's really someone else |
+
+### Clear a field
+
+In `update`, send an empty string to clear a text field, such as `"secondary_phone": ""`. Fields you leave out don't change.
+
+## import_leads
+
+**Read and write** · Administrator, Operations, Sales manager, Sales
+
+Adds up to 2,000 leads in one call, from `rows` or `csv`. The first call is a dry run. It checks every row and saves nothing, so it also works on a read-only connection.
+
+Every row needs an `owner`: a member ID, email, exact name or `unassigned`. Sales representatives can import only their own leads, and Sales managers only their team's. Existing customers are never changed.
+
+### Parameters
+
+<ParamField body="rows" type="object[]">
+  The leads, 1–2000 rows, in file order. Send the same rows again to confirm. Pass rows or csv, not both.
+  <Expandable title="fields">
+    <ParamField body="first_name" type="string">
+      Required by the importer. At most 100 characters.
+    </ParamField>
+    <ParamField body="last_name" type="string">
+      At most 100 characters.
+    </ParamField>
+    <ParamField body="email" type="string">
+      At most 320 characters.
+    </ParamField>
+    <ParamField body="phone" type="string">
+      Australian phone in any common form: mobile (04…, +61 4…), landline with area code (08 8584 9188, 8 8584 9188, +61 8…), 13 xx xx, 1300 or 1800. Spaces or dashes are fine; stored as E.164. Premium 19xx numbers are refused.
+    </ParamField>
+    <ParamField body="address_line_1" type="string">
+      At most 200 characters.
+    </ParamField>
+    <ParamField body="address_line_2" type="string">
+      At most 200 characters.
+    </ParamField>
+    <ParamField body="suburb" type="string">
+      At most 120 characters.
+    </ParamField>
+    <ParamField body="state" type="string">
+      ACT, NSW, NT, QLD, SA, TAS, VIC or WA.
+    </ParamField>
+    <ParamField body="postcode" type="string">
+      Postcode.
+    </ParamField>
+    <ParamField body="source" type="string">
+      Lead source name or key; blank uses the organisation's import source. At most 120 characters.
+    </ParamField>
+    <ParamField body="system_interest" type="string">
+      At most 1,000 characters.
+    </ParamField>
+    <ParamField body="priority" type="string">
+      Low, normal (default) or high.
+    </ParamField>
+    <ParamField body="notes" type="string">
+      Saved as the lead's first internal note. At most 5,000 characters.
+    </ParamField>
+    <ParamField body="owner" type="string">
+      Lead owner: member id, member email, exact member name, or "unassigned" to leave the lead with no owner (not for Sales representatives or Sales managers). Required on every row. At most 320 characters.
+    </ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="csv" type="string">
+  Instead of rows: the same leads as one CSV string (header row first, up to 2000 data rows), which is smaller for a large file. Headers are the row field names (`first_name`, `last_name`, email, phone, `address_line_1`, `address_line_2`, suburb, state, postcode, source, `system_interest`, priority, notes, owner); any subset, any order; `lead_source` and `assigned_sales_rep` are accepted for source and owner. Row 1 is the first data row. Send the identical csv again to confirm.
+</ParamField>
+<ParamField body="default_owner" type="string">
+  Owner (member id, email, exact name, or "unassigned") for rows whose owner is blank. Not applied to other rows. At most 320 characters.
+</ParamField>
+<ParamField body="dry_run" type="boolean">
+  Defaults to true: check the rows and change nothing.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token` for [confirming a change](/developers/making-changes).
+
+### Example
+
+```json
+{
+  "csv": "first_name,last_name,email,phone\nJane,Citizen,jane.citizen@example.com,0400 000 000\nSam,Example,,12",
+  "default_owner": "unassigned"
+}
+```
+
+```json
+{
+  "status": "dry_run",
+  "total_rows": 2,
+  "counts": { "will_create": 1, "duplicate_existing": 0, "duplicate_in_file": 0, "invalid": 1 },
+  "not_created": [
+    { "row": 2, "verdict": "invalid", "reason": "bad phone: not a valid Australian mobile, landline, 13, 1300 or 1800 number" }
+  ],
+  "confirmation_token": "arcs_cf_…"
+}
+```
+
+Send the same rows again with `confirm: true` and the `confirmation_token`. Only `will_create` rows are added.
+
+| `status` | Meaning |
+| --- | --- |
+| `imported` | Every checked row was added |
+| `partial` | Some rows failed. See `failed` |
+| `time_limit` | There wasn't time to finish. Confirm again with the same rows and token |
+
+<NextGuide href="/developers/tools/tasks-and-calendar" title="Manage tasks and bookings" />

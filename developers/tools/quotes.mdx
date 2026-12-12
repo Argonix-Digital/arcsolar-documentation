@@ -1,0 +1,412 @@
+---
+title: "Quotes and payments"
+sidebarTitle: "Quotes and payments"
+description: "Reference for manage_quote, get_quote_delivery and get_payment_status."
+icon: "file-text"
+keywords:
+  - "manage_quote"
+  - "get_quote_delivery"
+  - "get_payment_status"
+  - "quote API"
+  - "deposit"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## manage_quote
+
+**Read and write** · Administrator, Operations, Sales manager, Sales, Finance, External marketing
+
+Reads, drafts, prices, sends and revises quotes.
+
+`quote` is a sent quote's reference or ID. `draft_id` is a draft that hasn't been sent.
+
+**Read**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `list` | | Lists the newest 200 sent quotes and drafts from the last 30 days |
+| `search` | `query` | Finds quotes of any age by reference, customer, owner or status |
+| `get` | `quote` or `draft_id` | Reads one quote, or what a draft still needs |
+| `options` | `customer` | Lists sellers, opportunities, lead sources and solar and battery packages |
+| `list_products` | `service` | Lists products with prices. Add `product_id` and `state` to see rebates |
+| `diagnose_send` | `quote` or `draft_id` | Explains why a quote won't send, or whether it did |
+
+**Draft**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `create_draft` | `customer`, `services` | Starts a quote |
+| `update_draft` | `draft_id`, `expected_record_version` | Changes a draft |
+| `set_line_price` | `draft_id` | Sets a price for this quote only (Administrator and Operations). Without a price, lists the lines |
+| `duplicate` | `quote` | Copies a quote into a new draft |
+
+**Send and change**
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `preview` | `draft_id` | Checks a draft and its totals. Never sends |
+| `send` | `draft_id` | Emails the quote. Also needs `acknowledge: true` when you confirm |
+| `start_revision` | `quote` | Opens a draft to change a sent quote |
+| `revise` | `quote`, `reason`, `notify_customer` | Publishes the changed quote |
+| `resend` | `quote` | Sends the quote email again |
+| `mark_lost`, `restore` | `quote` | Marks a quote lost, or brings it back |
+| `archive`, `unarchive` | `quote` | Hides a quote from lists, or shows it again |
+
+Sending and changing a quote are always [previewed first](/developers/making-changes). So are solar and battery drafts. `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once. **Check `status` in each result: `preview` means nothing was saved.**
+
+Sales representatives can use only their own quotes, and their own or unassigned customers.
+
+### Parameters
+
+<Accordion title="All parameters (43)">
+  <ParamField body="action" type="string" required>
+    What to do. See the table above. Values: `list`, `search`, `get`, `options`, `list_products`, `create_draft`, `update_draft`, `set_line_price`, `preview`, `send`, `duplicate`, `start_revision`, `revise`, `resend`, `mark_lost`, `restore`, `archive`, `unarchive`, `diagnose_send`.
+  </ParamField>
+  <ParamField body="quote" type="string">
+    Sent quote: its reference such as EST-2051 or id from `search_records`. For get, `diagnose_send`, duplicate, `start_revision`, revise, resend, `mark_lost`, restore, archive, unarchive.
+  </ParamField>
+  <ParamField body="draft_id" type="uuid">
+    Draft id from list (status Draft), `create_draft`, duplicate or `start_revision`. For get, `diagnose_send`, `update_draft`, `set_line_price`, preview, send; optional for revise.
+  </ParamField>
+  <ParamField body="customer" type="string">
+    Customer id or reference (CUS-…) from `search_records`. Required for options and `create_draft`.
+  </ParamField>
+  <ParamField body="statuses" type="string[]">
+    `list`/`search`: keep only these statuses. Draft means unsent drafts. Values: `Sent`, `Viewed`, `Accepted`, `Lost`, `Draft`.
+  </ParamField>
+  <ParamField body="scope" type="string">
+    `list`/`search`: archived quotes are hidden unless archived or all. Default active.
+  </ParamField>
+  <ParamField body="query" type="string">
+    `search`: quote or customer reference, customer or owner name, or a status word. `options`/`list_products`: product name, brand, model or SKU words. At most 120 characters.
+  </ParamField>
+  <ParamField body="service" type="string">
+    `list_products`: the one service to list products (or one product's rebates) for. Values: `solar`, `battery`, `ev_charger`, `hot_water_heat_pump`, `air_conditioner`.
+  </ParamField>
+  <ParamField body="services" type="string[]">
+    Services in the quote. Required for `create_draft`; optional for `update_draft` (replaces the list) and options (solar/battery only). Values: `solar`, `battery`, `ev_charger`, `hot_water_heat_pump`, `air_conditioner`.
+  </ParamField>
+  <ParamField body="state" type="string">
+    Installation state as the person or customer record states it. Never guess. Values: `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`.
+  </ParamField>
+  <ParamField body="phase" type="string">
+    Electrical supply phase. Never assume it; ask the person. Values: `single`, `three`.
+  </ParamField>
+  <ParamField body="site" type="object">
+    Installation address when it differs from the customer record. Solar/battery drafts also need state.
+    <Expandable title="fields">
+      <ParamField body="address_line1" type="string" required>
+        Street address of the installation site. At most 200 characters.
+      </ParamField>
+      <ParamField body="suburb" type="string" required>
+        Suburb of the installation site. At most 120 characters.
+      </ParamField>
+      <ParamField body="postcode" type="string" required>
+        Four-digit postcode.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="opportunity_id" type="uuid">
+    Open sales opportunity id from options, when the customer has several.
+  </ParamField>
+  <ParamField body="lead_source_id" type="uuid">
+    Lead source id from options (solar and battery drafts only).
+  </ParamField>
+  <ParamField body="selling_brand_id" type="uuid">
+    Selling brand id from options (options and solar/battery `create_draft`). Default: your seller.
+  </ParamField>
+  <ParamField body="solar" type="object">
+    Solar details the person gave. Requires solar in services.
+    <Expandable title="fields">
+      <ParamField body="product_id" type="string">
+        Solar package id from options or `list_products` (service solar). At most 100 characters.
+      </ParamField>
+      <ParamField body="panel_model_product_id" type="string">
+        Panel option id, only when the package lists panel options. At most 100 characters.
+      </ParamField>
+      <ParamField body="inverter_product_id" type="string">
+        Inverter product id, only if the person chose one. At most 100 characters.
+      </ParamField>
+      <ParamField body="installation_type" type="string">
+        New system, or replacing an existing one. Values: `new`, `replacement`.
+      </ParamField>
+      <ParamField body="roof_type" type="string">
+        Roof type exactly as the person stated it. Values: `flat_tilts`, `tile`, `tin`, `terracotta`, `kliplok`.
+      </ParamField>
+      <ParamField body="storeys" type="string">
+        Number of storeys as the person stated it. Values: `1`, `2`, `3`.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="battery" type="object">
+    Battery details the person gave. Requires battery in services.
+    <Expandable title="fields">
+      <ParamField body="product_id" type="string">
+        Battery id from options or `list_products` (service battery). At most 100 characters.
+      </ParamField>
+      <ParamField body="inverter_product_id" type="string">
+        Battery inverter id (solar and battery drafts only), if the person chose one. At most 100 characters.
+      </ParamField>
+      <ParamField body="package_tier" type="string">
+        Battery package tier, if the person chose one. Values: `essential`, `just_better`, `pro`, `ultra`.
+      </ParamField>
+      <ParamField body="install_location" type="string">
+        Where the battery will be installed. Values: `indoor`, `outdoor`.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="equipment" type="object">
+    EV charger, hot water heat pump and air conditioner items. Each needs its service in services.
+    <Expandable title="fields">
+      <ParamField body="ev_charger" type="object">
+        Ev charger.
+        <Expandable title="fields">
+          <ParamField body="items" type="object[]" required>
+            Products and quantities; this replaces the service's current items. Up to 50 items.
+            <Expandable title="fields">
+              <ParamField body="product_id" type="string" required>
+                Product id from `list_products` for this service. At most 100 characters.
+              </ParamField>
+              <ParamField body="variant_id" type="string">
+                Variant id, required when the product lists variants. At most 100 characters.
+              </ParamField>
+              <ParamField body="quantity" type="integer" required>
+                How many units.
+              </ParamField>
+            </Expandable>
+          </ParamField>
+          <ParamField body="installation" type="object">
+            Installation facts the person stated; omit anything not stated.
+            <Expandable title="fields">
+              <ParamField body="cable_metres" type="number">
+                Cable run in metres.
+              </ParamField>
+              <ParamField body="circuit_count" type="integer">
+                New circuits needed.
+              </ParamField>
+              <ParamField body="removed_unit_count" type="integer">
+                Old units to remove.
+              </ParamField>
+            </Expandable>
+          </ParamField>
+        </Expandable>
+      </ParamField>
+      <ParamField body="hot_water_heat_pump" type="object">
+        Hot water heat pump.
+        <Expandable title="fields">
+          <ParamField body="items" type="object[]" required>
+            Products and quantities; this replaces the service's current items. Up to 50 items.
+            <Expandable title="fields">
+              <ParamField body="product_id" type="string" required>
+                Product id from `list_products` for this service. At most 100 characters.
+              </ParamField>
+              <ParamField body="variant_id" type="string">
+                Variant id, required when the product lists variants. At most 100 characters.
+              </ParamField>
+              <ParamField body="quantity" type="integer" required>
+                How many units.
+              </ParamField>
+            </Expandable>
+          </ParamField>
+          <ParamField body="installation" type="object">
+            Installation facts the person stated; omit anything not stated.
+            <Expandable title="fields">
+              <ParamField body="cable_metres" type="number">
+                Cable run in metres.
+              </ParamField>
+              <ParamField body="circuit_count" type="integer">
+                New circuits needed.
+              </ParamField>
+              <ParamField body="removed_unit_count" type="integer">
+                Old units to remove.
+              </ParamField>
+            </Expandable>
+          </ParamField>
+        </Expandable>
+      </ParamField>
+      <ParamField body="air_conditioner" type="object">
+        Air conditioner.
+        <Expandable title="fields">
+          <ParamField body="items" type="object[]" required>
+            Products and quantities; this replaces the service's current items. Up to 50 items.
+            <Expandable title="fields">
+              <ParamField body="product_id" type="string" required>
+                Product id from `list_products` for this service. At most 100 characters.
+              </ParamField>
+              <ParamField body="variant_id" type="string">
+                Variant id, required when the product lists variants. At most 100 characters.
+              </ParamField>
+              <ParamField body="quantity" type="integer" required>
+                How many units.
+              </ParamField>
+            </Expandable>
+          </ParamField>
+          <ParamField body="installation" type="object">
+            Installation facts the person stated; omit anything not stated.
+            <Expandable title="fields">
+              <ParamField body="cable_metres" type="number">
+                Cable run in metres.
+              </ParamField>
+              <ParamField body="circuit_count" type="integer">
+                New circuits needed.
+              </ParamField>
+              <ParamField body="removed_unit_count" type="integer">
+                Old units to remove.
+              </ParamField>
+            </Expandable>
+          </ParamField>
+        </Expandable>
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="payment_type" type="string">
+    How the customer will pay. Values: `direct`, `finance`.
+  </ParamField>
+  <ParamField body="finance_term_months" type="integer">
+    Finance term in months (multiple of 12), only with `payment_type` finance.
+  </ParamField>
+  <ParamField body="category" type="string">
+    `options`: product category filter. Default all. Values: `all`, `solar_system`, `solar_panel`, `battery`, `battery_module`, `inverter`.
+  </ParamField>
+  <ParamField body="sort" type="string">
+    `options`: name, or `highest_base_price` (needs phase and state).
+  </ParamField>
+  <ParamField body="product_id" type="string">
+    `list_products`: assess rebate programs for this product instead of listing products (needs state). At most 100 characters.
+  </ParamField>
+  <ParamField body="variant_id" type="string">
+    `list_products` rebates: the product variant, when it has variants. At most 100 characters.
+  </ParamField>
+  <ParamField body="postcode" type="string">
+    `list_products` rebates: installation postcode.
+  </ParamField>
+  <ParamField body="installation_date" type="date">
+    `list_products` rebates: planned installation date, YYYY-MM-DD.
+  </ParamField>
+  <ParamField body="occupancy" type="string">
+    `list_products` rebates: property occupancy, only as stated. Values: `owner_occupied`, `investment`, `leased`.
+  </ParamField>
+  <ParamField body="premises" type="string">
+    `list_products` rebates: premises type. Default residential. Values: `residential`, `commercial`.
+  </ParamField>
+  <ParamField body="replacement_scenario" type="string">
+    `list_products` rebates: replacement scenario value returned by an earlier rebate call.
+  </ParamField>
+  <ParamField body="expected_record_version" type="integer">
+    The draft's current `record_version` (from get, `create_draft` or the line list). Required for `update_draft` and setting a line price.
+  </ParamField>
+  <ParamField body="line_id" type="string">
+    `set_line_price`: the `line_id` from the draft's line list. At most 250 characters.
+  </ParamField>
+  <ParamField body="unit_price" type="number">
+    `set_line_price`: exact AUD per unit including GST, at most 2 decimals, exactly as the person stated.
+  </ParamField>
+  <ParamField body="target_total" type="number">
+    `set_line_price`: instead of `unit_price`, the customer total the person stated (AUD incl. GST, after discounts and rebates, at most 2 decimals). ArcSolar works out `line_id`'s quote-only price so the quote total is exactly this.
+  </ParamField>
+  <ParamField body="reset_to_catalogue_price" type="boolean">
+    `set_line_price`: true removes a quote-only price and restores the catalogue price.
+  </ParamField>
+  <ParamField body="price_note" type="string">
+    `set_line_price`: why the price differs (staff only). At most 1,000 characters.
+  </ParamField>
+  <ParamField body="reason" type="string">
+    `revise`: why the quote changed, in the person's own words. Kept in the quote's revision history. At most 1,000 characters.
+  </ParamField>
+  <ParamField body="notify_customer" type="boolean">
+    `revise` (required): true emails and texts the customer that the quote changed.
+  </ParamField>
+  <ParamField body="error_text" type="string">
+    `diagnose_send`: the exact error message or error reference the person saw when sending, pasted as is. Optional. At most 500 characters.
+  </ParamField>
+</Accordion>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list), and `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+### Create and send a quote
+
+1. Call `options` with the customer to get package IDs.
+2. Create the draft. Send only facts the customer gave you:
+
+   ```json
+   {
+     "action": "create_draft",
+     "customer": "CUS-001042",
+     "services": ["battery"],
+     "state": "VIC",
+     "phase": "single",
+     "battery": { "product_id": "YOUR_PRODUCT_ID", "install_location": "outdoor" }
+   }
+   ```
+
+3. Confirm the preview. If `questions` comes back, answer them with `update_draft` and the latest `record_version`.
+4. Call `send` with the `draft_id`. Show the person the totals and the `acknowledgement`.
+5. Call `send` again with `confirm: true`, `acknowledge: true` and the `confirmation_token`.
+
+### Change a sent quote
+
+1. `start_revision` on the quote.
+2. `update_draft` with the new products, and `set_line_price` with `target_total` if the customer was promised a total.
+3. `revise` with a `reason`. Set `notify_customer: true` to email and text the customer.
+
+### Example list result
+
+```json
+{
+  "items": [
+    {
+      "reference": "EST-2051",
+      "customer": { "name": "Jane Citizen", "reference": "CUS-001042" },
+      "status": "Accepted",
+      "system": "Solar + battery",
+      "total": 12990,
+      "deposit": "Awaiting payment",
+      "delivery": "Email delivered",
+      "sent_at": "2026-12-03T12:16+11:00",
+      "owner": "Sam Wilson"
+    }
+  ],
+  "total": 17,
+  "next_cursor": "eyJvIjoyfQ"
+}
+```
+
+## get_quote_delivery
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance
+
+Shows whether a sent quote arrived: email delivered, opened, clicked or bounced, follow-up texts, and whether the customer opened or accepted the quote page. Addresses and numbers are masked.
+
+### Parameters
+
+<ParamField body="quote" type="string" required>
+  Sent quote: its reference such as EST-2051 or quote id from `search_records` or `manage_quote`.
+</ParamField>
+<ParamField body="include_history" type="boolean">
+  True lists every quote email and follow-up text for this quote (newest first, up to 20), not just the latest.
+</ParamField>
+
+
+
+## get_payment_status
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance
+
+Shows whether a deposit was paid, what its status means and what to do next. Send a `quote` or a `customer`. With neither, it describes the payment methods your customers can use. It never collects, refunds or changes a payment.
+
+### Parameters
+
+<ParamField body="quote" type="string">
+  One quote: its id (uuid) or reference such as EST-2051.
+</ParamField>
+<ParamField body="customer" type="string">
+  A customer id (uuid) or reference (CUS-…): lists that customer's quotes' deposits, newest first.
+</ParamField>
+<ParamField body="include_payment_methods" type="boolean">
+  Also describe how customers can pay (card, BECS Direct Debit, PayTo, bank transfer fallback). Always included when neither quote nor customer is given.
+</ParamField>
+
+Also takes `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+<NextGuide href="/developers/tools/projects" title="Manage projects" />

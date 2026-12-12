@@ -1,0 +1,200 @@
+---
+title: "Authentication"
+sidebarTitle: "Authentication"
+description: "Use a personal access token for your own scripts, or OAuth 2.1 when other people sign in to your app."
+icon: "key"
+keywords:
+  - "OAuth"
+  - "PKCE"
+  - "personal access token"
+  - "dynamic client registration"
+  - "client ID metadata document"
+  - "scopes"
+  - "refresh token"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+Every request carries a bearer token:
+
+```http
+Authorization: Bearer YOUR_TOKEN
+```
+
+| You're building | Use |
+| --- | --- |
+| A script, scheduled job or internal tool for yourself | [Personal access token](#personal-access-tokens) |
+| An app or agent that other people connect to | [OAuth 2.1](#oauth-2-1) |
+
+Both act as the person who approved them. ArcSolar checks that person's role on every call, so a role change or suspension takes effect straight away.
+
+## Personal access tokens
+
+Create one in [**Settings → AI apps**](https://app.arcsolar.com.au/dashboard/profile-settings?tab=ai-apps). See [the steps](/ai-apps/connect#personal-access-tokens).
+
+- Tokens start with `arcs_pat_`.
+- They last 7, 30 or 90 days. They can't be extended, so put the expiry in your calendar and create a new one first.
+- Choose **Read only** unless your code makes changes.
+- A lost token can't be shown again. **Revoke** it and create another.
+
+ArcSolar has no service accounts. For an integration that shouldn't depend on one employee, ask an Administrator to invite a separate team member with the smallest role that does the job.
+
+## OAuth 2.1
+
+ArcSolar supports the authorization code flow with PKCE. Most MCP clients do all of this for you once they have the server URL.
+
+### Endpoints
+
+| Purpose | URL |
+| --- | --- |
+| Protected resource metadata | `https://app.arcsolar.com.au/.well-known/oauth-protected-resource/mcp` |
+| Authorization server metadata | `https://app.arcsolar.com.au/.well-known/oauth-authorization-server` |
+| Authorize | `https://app.arcsolar.com.au/oauth/authorize` |
+| Token | `https://app.arcsolar.com.au/api/mcp/oauth/token` |
+| Register a client | `https://app.arcsolar.com.au/api/mcp/oauth/register` |
+| Revoke | `https://app.arcsolar.com.au/api/mcp/oauth/revoke` |
+
+Read them from the metadata rather than hard-coding them. A call to `/mcp` without a token returns `401` with a `WWW-Authenticate` header that points to the first one.
+
+### Scopes
+
+| Scope | Allows |
+| --- | --- |
+| `arcsolar:read` | Reading data the person can see |
+| `arcsolar:write` | Reading and making changes |
+
+The person can choose **Read only** even if you ask for write access. Check `scope` in the token response.
+
+### Step 1: identify your app
+
+Use either method.
+
+<Tabs>
+  <Tab title="Register at runtime">
+    Register once and keep the `client_id` ([RFC 7591](https://www.rfc-editor.org/rfc/rfc7591)):
+
+    ```bash
+    curl -s https://app.arcsolar.com.au/api/mcp/oauth/register \
+      -H "Content-Type: application/json" \
+      -d '{
+        "client_name": "Sunrise Reports",
+        "redirect_uris": ["https://reports.example.com/oauth/callback"],
+        "token_endpoint_auth_method": "none"
+      }'
+    ```
+
+    The response is `201` with your `client_id`. If you choose `client_secret_post` or `client_secret_basic`, it also has a `client_secret`, shown once.
+
+    - 1 to 10 redirect URIs. Each must be `https`, a loopback `http` address such as `http://127.0.0.1/callback`, or your app's private scheme. No fragments.
+    - `client_name` is at most 100 characters. People see it on the approval page.
+    - A registration nobody uses is deleted after a day.
+    - At most 300 registrations an hour from one network. After that you get `429`.
+  </Tab>
+  <Tab title="Host a metadata document">
+    Use an `https` URL as your `client_id` and serve your app's details there:
+
+    ```json
+    {
+      "client_id": "https://reports.example.com/oauth/client.json",
+      "client_name": "Sunrise Reports",
+      "redirect_uris": ["https://reports.example.com/oauth/callback"],
+      "token_endpoint_auth_method": "none"
+    }
+    ```
+
+    - `client_id` in the document must equal its URL exactly. The URL needs a path and must use port 443 on a public address.
+    - The document must be JSON, at most 64 KB, and answer within 5 seconds.
+    - Never include a `client_secret`. For a confidential client, use `private_key_jwt` and publish your keys.
+    - ArcSolar caches the document for an hour, or for your `Cache-Control` time between 5 minutes and 24 hours.
+  </Tab>
+</Tabs>
+
+### Step 2: send the person to ArcSolar
+
+Create a random `code_verifier` and its SHA-256 `code_challenge`, then open this address in the person's browser:
+
+```text
+https://app.arcsolar.com.au/oauth/authorize
+  ?response_type=code
+  &client_id=YOUR_CLIENT_ID
+  &redirect_uri=https%3A%2F%2Freports.example.com%2Foauth%2Fcallback
+  &scope=arcsolar%3Aread
+  &state=RANDOM_STATE
+  &code_challenge=CODE_CHALLENGE
+  &code_challenge_method=S256
+  &resource=https%3A%2F%2Fapp.arcsolar.com.au%2Fmcp
+```
+
+They choose an organisation and access, confirm their password and select **Allow**. ArcSolar sends them back to your `redirect_uri` with `code`, `state` and `iss`. Check that `state` is the value you sent and `iss` matches the `issuer` in the metadata.
+
+### Step 3: exchange the code
+
+The code works once and lasts 5 minutes.
+
+```bash
+curl -s https://app.arcsolar.com.au/api/mcp/oauth/token \
+  -d grant_type=authorization_code \
+  -d client_id=YOUR_CLIENT_ID \
+  -d code=THE_CODE \
+  -d code_verifier=CODE_VERIFIER \
+  --data-urlencode "redirect_uri=https://reports.example.com/oauth/callback" \
+  --data-urlencode "resource=https://app.arcsolar.com.au/mcp"
+```
+
+```json
+{
+  "access_token": "arcs_at_…",
+  "refresh_token": "arcs_rt_…",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "scope": "arcsolar:read"
+}
+```
+
+### Step 4: refresh
+
+Access tokens last one hour. Get a new one with the refresh token:
+
+```bash
+curl -s https://app.arcsolar.com.au/api/mcp/oauth/token \
+  -d grant_type=refresh_token \
+  -d client_id=YOUR_CLIENT_ID \
+  -d refresh_token=THE_REFRESH_TOKEN
+```
+
+<Warning>
+**Every refresh returns a new refresh token. Save it and throw the old one away.** If an old one is used again, ArcSolar treats it as stolen and ends the connection. Refresh from one process at a time.
+</Warning>
+
+### How long things last
+
+| Item | Lasts |
+| --- | --- |
+| Authorization code | 5 minutes, one use |
+| Access token | 1 hour |
+| Refresh token | 14 days without use, replaced on each use |
+| The whole connection | 30 days, then the person approves it again |
+
+### Disconnect
+
+Revoke the token when someone disconnects your app ([RFC 7009](https://www.rfc-editor.org/rfc/rfc7009)):
+
+```bash
+curl -s https://app.arcsolar.com.au/api/mcp/oauth/revoke \
+  -d client_id=YOUR_CLIENT_ID \
+  -d token=THE_REFRESH_TOKEN
+```
+
+People can also disconnect you at any time in **Settings → AI apps**. Treat a `401` as a normal event and ask them to connect again.
+
+### Token errors
+
+| Error | Status | Meaning |
+| --- | --- | --- |
+| `invalid_client` | 401 | The client ID or its secret is wrong, or the registration was deleted |
+| `invalid_grant` | 400 | The code or refresh token has expired, was already used or was revoked. Start again from step 2 |
+| `invalid_target` | 400 | `resource` isn't `https://app.arcsolar.com.au/mcp` |
+| `invalid_scope` | 400 | You asked for more than the person approved |
+| `unsupported_grant_type` | 400 | Only `authorization_code` and `refresh_token` work |
+
+<NextGuide href="/developers/mcp-server" title="Learn how requests and responses work" />

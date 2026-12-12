@@ -1,0 +1,74 @@
+---
+title: "Resources and prompts"
+sidebarTitle: "Resources and prompts"
+description: "Reference data and ready-made prompts that MCP clients can load from ArcSolar."
+icon: "book-open"
+keywords:
+  - "MCP resources"
+  - "MCP prompts"
+  - "enums"
+  - "field values"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## Resources
+
+Read a resource with `resources/read` and its `uri`. Resources never change anything.
+
+| URI | What it has |
+| --- | --- |
+| `arcsolar://workspace/context` | The person, role, organisation and what they can do |
+| `arcsolar://schema/enums` | Valid values for common fields, as JSON |
+| `arcsolar://policy/customer-data-and-sending` | Rules for customer data, consent, sending and prices |
+| `arcsolar://troubleshooting` | What ArcSolar error messages mean and who can fix them |
+| `arcsolar://status-help` | What to do when ArcSolar seems to be down |
+| `arcsolar://catalogue/approved-lists` | The approved equipment lists you can search |
+| `arcsolar://catalogue/approved-lists/{kind}{?query,page}` | One approved list, such as `battery` |
+
+The last two need a role that can read the product catalogue.
+
+```bash
+curl -s https://app.arcsolar.com.au/mcp \
+  -H "Authorization: Bearer $ARCSOLAR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "resources/read",
+    "params": { "uri": "arcsolar://schema/enums" }
+  }' | sed -n 's/^data: //p' | jq -r '.result.contents[0].text' | jq
+```
+
+## Common field values
+
+| Field | Values |
+| --- | --- |
+| Quote services | `solar`, `battery`, `ev_charger`, `hot_water_heat_pump`, `air_conditioner` |
+| Deposit status | `pending`, `processing`, `paid`, `failed`, `partially_refunded`, `refunded` |
+| Task status | `todo`, `in_progress`, `waiting`, `completed`, `cancelled` |
+| Task priority | `low`, `normal`, `high`, `urgent` |
+| Task type | `follow_up`, `assign_installer`, `collect_document`, `schedule`, `qa`, `payment_follow_up`, `general` |
+| Appointment channel | `onsite`, `phone`, `video` |
+| Product status | `active`, `draft`, `inactive`, `discontinued` |
+| State | `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA` |
+
+Pipeline stages, lead sources and loss reasons are different in each organisation. Get them from [`upsert_lead`](/developers/tools/leads#upsert_lead) with `action: "list_options"`.
+
+## Prompts
+
+Prompts are instructions an AI app can offer as a starting point. Get one with `prompts/get`. People only see the prompts that suit their role.
+
+| Name | Arguments | What it does |
+| --- | --- | --- |
+| `daily-sales-brief` | None | Sums up the day's sales work |
+| `check-deal-and-install-status` | `customer` | Follows a deal from quote to installation |
+| `ingest-supplier-pricelist` | `notes` (optional) | Turns a supplier price list into catalogue prices |
+| `why-wont-my-quote-send` | `error_text`, `quote_id` (optional) | Finds what's stopping a quote |
+| `deposit-or-checkout-problem` | `error_text`, `quote_id` (optional) | Explains a deposit problem |
+| `job-wont-move` | `error_text`, `project_id` (optional) | Finds what's blocking a job |
+| `softphone-troubleshoot` | `error_text` (optional) | Helps fix the ArcSolar phone |
+| `invite-not-received` | `error_text`, `person` (optional) | Helps with a missing team invitation |
+
+<NextGuide href="/developers/recipes" title="See common integrations" />

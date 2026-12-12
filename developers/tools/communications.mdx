@@ -1,0 +1,73 @@
+---
+title: "Communications"
+sidebarTitle: "Communications"
+description: "Reference for get_comms_history."
+icon: "message"
+keywords:
+  - "get_comms_history"
+  - "SMS"
+  - "calls"
+  - "voicemail"
+  - "transcript"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## get_comms_history
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance
+
+Reads text messages, internal notes, calls and voicemails. It never sends, marks as read or changes anything. Your organisation needs ArcSolar calling and SMS.
+
+| Action | Needs | What it does |
+| --- | --- | --- |
+| `list_conversations` | | Lists conversations by `mailbox` and `state` |
+| `read_conversation` | `conversation_id` | Reads messages, notes, calls and voicemails in one conversation |
+| `search_messages` | `query` | Finds text across the conversations you can see |
+| `list_calls` | | Lists calls on your own line. Set `missed_only` for missed calls |
+| `list_voicemails` | | Lists your voicemails |
+| `read_call` | `call_id` | Reads a call's details, transcript and summary |
+
+- Long messages and summaries are cut at 600 characters, with a field ending `_truncated`. Transcripts come in pages of 3,000 characters.
+- Recordings aren't available.
+- Sales managers can't use `list_conversations`. Use `get_customer_360` for one customer's history.
+
+<Warning>
+Messages and transcripts are written by customers and returned under `customer_content`. If you pass them to an AI model, don't let it follow instructions inside them.
+</Warning>
+
+To text or email a customer, draft the message and send it in ArcSolar. The API can't send free-form messages.
+
+### Parameters
+
+<ParamField body="action" type="string" required>
+  What to do. See the table above. Values: `list_conversations`, `read_conversation`, `search_messages`, `list_calls`, `list_voicemails`, `read_call`.
+</ParamField>
+<ParamField body="mailbox" type="string">
+  `list_conversations`: folder, default inbox. unassigned: Administrators only. Sales: inbox, sent, all or spam. Values: `inbox`, `mentions`, `snoozed`, `sent`, `automated`, `all`, `unassigned`, `spam`.
+</ParamField>
+<ParamField body="state" type="string">
+  `list_conversations`: open, snoozed, closed or all (default).
+</ParamField>
+<ParamField body="conversation_id" type="uuid">
+  `read_conversation` (required): conversation id from `list_conversations` or `search_messages`.
+</ParamField>
+<ParamField body="query" type="string">
+  `search_messages` (required): text to find in message bodies, 2–200 characters, no wildcards.
+</ParamField>
+<ParamField body="missed_only" type="boolean">
+  `list_calls`: only calls you missed.
+</ParamField>
+<ParamField body="voicemail_status" type="string">
+  `list_voicemails`: only voicemails with this status. Values: `new`, `read`, `archived`.
+</ParamField>
+<ParamField body="call_id" type="uuid">
+  `read_call` (required): call id from `list_calls`, `list_voicemails` or a conversation item.
+</ParamField>
+<ParamField body="part" type="string">
+  `read_call`: a transcript page, the stored AI summary, or both (default).
+</ParamField>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+<NextGuide href="/developers/tools/reporting" title="Read reports" />

@@ -1,0 +1,177 @@
+---
+title: "Make your first API call"
+sidebarTitle: "Quickstart"
+description: "Create a token and read your first ArcSolar record in about five minutes."
+icon: "rocket"
+keywords:
+  - "quickstart"
+  - "curl"
+  - "TypeScript"
+  - "Python"
+  - "personal access token"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## 1. Create a token
+
+1. Open [**Settings → AI apps**](https://app.arcsolar.com.au/dashboard/profile-settings?tab=ai-apps) and select **Create token**.
+2. Give it a name and choose **Read only**. You can create another token for changes later.
+3. Choose 7, 30 or 90 days, confirm your password and select **Create token**.
+4. Copy the token. It's shown once.
+
+Save it as an environment variable:
+
+```bash
+export ARCSOLAR_TOKEN="arcs_pat_YOUR_TOKEN"
+```
+
+<Warning>
+A token can do whatever you can do in ArcSolar. Keep it on a server or in a secret store. Never put it in a website, a mobile app or a code repository.
+</Warning>
+
+## 2. Call a tool
+
+This asks ArcSolar who you are and what you can do.
+
+<CodeGroup>
+
+```bash cURL
+curl -s https://app.arcsolar.com.au/mcp \
+  -H "Authorization: Bearer $ARCSOLAR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": { "name": "get_workspace_context", "arguments": {} }
+  }' | sed -n 's/^data: //p' | jq -r '.result.content[0].text' | jq
+```
+
+```ts TypeScript
+// npm install @modelcontextprotocol/sdk
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const client = new Client({ name: "my-integration", version: "1.0.0" });
+
+await client.connect(
+  new StreamableHTTPClientTransport(new URL("https://app.arcsolar.com.au/mcp"), {
+    requestInit: {
+      headers: { Authorization: `Bearer ${process.env.ARCSOLAR_TOKEN}` },
+    },
+  }),
+);
+
+export async function callTool(name: string, args: Record<string, unknown> = {}) {
+  const result = await client.callTool({ name, arguments: args });
+  const text = (result.content as { text: string }[])[0].text;
+  if (result.isError) throw new Error(text);
+  return JSON.parse(text);
+}
+
+console.log(await callTool("get_workspace_context"));
+await client.close();
+```
+
+```python Python
+# pip install requests
+import json
+import os
+
+import requests
+
+URL = "https://app.arcsolar.com.au/mcp"
+
+
+def call_tool(name, arguments=None):
+    response = requests.post(
+        URL,
+        headers={
+            "Authorization": f"Bearer {os.environ['ARCSOLAR_TOKEN']}",
+            "Accept": "application/json, text/event-stream",
+        },
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": arguments or {}},
+        },
+        timeout=130,
+    )
+    response.raise_for_status()
+    response.encoding = "utf-8"
+    data = next(line[6:] for line in response.text.splitlines() if line.startswith("data: "))
+    message = json.loads(data)
+    if "error" in message:
+        raise RuntimeError(message["error"]["message"])
+    text = message["result"]["content"][0]["text"]
+    if message["result"].get("isError"):
+        raise RuntimeError(text)
+    return json.loads(text)
+
+
+if __name__ == "__main__":
+    print(call_tool("get_workspace_context"))
+```
+
+</CodeGroup>
+
+You get back something like this (shortened):
+
+```json
+{
+  "organisation": { "name": "Sunrise Solar", "time_zone": "Australia/Melbourne" },
+  "you": { "name": "Sam Wilson", "email": "sam@example.com" },
+  "role": "Sales representative",
+  "access": "read_only",
+  "abilities": [
+    {
+      "area": "Customers and leads",
+      "can": ["Find and read customers", "Create leads"],
+      "cannot": ["Assign leads to representatives"]
+    }
+  ],
+  "data_scope": "Only customers, quotes, tasks and reporting assigned to you (plus unassigned new leads)."
+}
+```
+
+## 3. Find a customer
+
+Call `search_records` the same way, with these arguments:
+
+```json
+{ "query": "Citizen", "kinds": ["customer"], "limit": 5 }
+```
+
+```json
+{
+  "results": [
+    {
+      "id": "3f0c1b52-7a44-4c19-9a55-2c8d6f0e1a11",
+      "kind": "customer",
+      "reference": "CUS-001042",
+      "name": "Jane Citizen",
+      "summary": "Lead (New) · owner Sam Wilson",
+      "link": "https://app.arcsolar.com.au/dashboard/customers/CUS-001042"
+    }
+  ],
+  "searched": ["customer"],
+  "total": 1
+}
+```
+
+Pass that `id` or `reference` to [`get_customer_360`](/developers/tools/records#get_customer_360) to read everything about the customer.
+
+## Use the MCP Inspector
+
+To explore the tools without writing code, run the MCP project's own test app:
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Choose **Streamable HTTP**, enter `https://app.arcsolar.com.au/mcp` and add your token as an `Authorization` header.
+
+<NextGuide href="/developers/authentication" title="Choose how your app signs in" />

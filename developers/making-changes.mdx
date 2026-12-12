@@ -1,0 +1,101 @@
+---
+title: "Make changes with the API"
+sidebarTitle: "Make changes"
+description: "Most changes take two calls: one to preview, one to confirm."
+icon: "circle-check"
+keywords:
+  - "confirm"
+  - "confirmation token"
+  - "preview"
+  - "dry run"
+  - "write"
+  - "idempotency"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+A change can text a customer or move a job, so ArcSolar shows you what will happen before it does it.
+
+You need a token or connection with **read and write** access.
+
+## 1. Preview
+
+Call the tool with the change you want. Nothing is saved.
+
+```json
+{
+  "action": "add_note",
+  "customer": "CUS-001042",
+  "note": "Prefers a call after 5 pm."
+}
+```
+
+```json
+{
+  "status": "preview",
+  "title": "Create record note",
+  "details": ["Note: Prefers a call after 5 pm.", "Mentions: none"],
+  "effects": ["Canonical record changes may queue configured assignment, mention, task or lifecycle notifications."],
+  "confirmation_token": "arcs_cf_…",
+  "expires_in_seconds": 600
+}
+```
+
+**If `status` is `preview`, nothing has been saved.** Check this after every call that makes a change.
+
+## 2. Confirm
+
+Show `title`, `details` and `effects` to the person. If they agree, send the **same arguments** again with `confirm` and the `confirmation_token`:
+
+```json
+{
+  "action": "add_note",
+  "customer": "CUS-001042",
+  "note": "Prefers a call after 5 pm.",
+  "confirm": true,
+  "confirmation_token": "arcs_cf_…"
+}
+```
+
+```json
+{
+  "status": "note_added",
+  "customer": {
+    "id": "3f0c1b52-7a44-4c19-9a55-2c8d6f0e1a11",
+    "reference": "CUS-001042",
+    "link": "https://app.arcsolar.com.au/dashboard/customers/CUS-001042"
+  },
+  "note_id": "b6e1a0de-55c3-4f1e-8f0b-0f4f4c1b7a20"
+}
+```
+
+The token lasts 10 minutes. It only works for the same person, organisation and arguments. If you change anything, or the record changes first, preview again.
+
+## Acknowledgements
+
+Some previews also return an `acknowledgement`, for example when sending a quote or marking a job installed. Show the person that exact text. Add `"acknowledge": true` to the second call only after they agree.
+
+## Tools that work a little differently
+
+| Tool | Difference |
+| --- | --- |
+| [`import_leads`](/developers/tools/leads#import_leads) | The first call is a dry run that checks every row, then `confirm` and `confirmation_token` |
+| [`upsert_catalogue_pricing`](/developers/tools/catalogue#upsert_catalogue_pricing) | Uses `dry_run: false` and `confirm_token` |
+| [`manage_quote`](/developers/tools/quotes#manage_quote) | Solar and battery drafts need a preview. `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once |
+| [`update_project_operations`](/developers/tools/projects#update_project_operations) | `compliance_status` saves at once, with no preview |
+| [`upload_job_attachment`](/developers/tools/projects#upload_job_attachment) | Uploads at once. The same file with the same details is saved once |
+
+## Run changes without a person
+
+A scheduled job can confirm its own previews, but no one is checking them. Before you do this:
+
+- Only automate changes that don't contact a customer, or that you've agreed to in advance.
+- Check `details` and `effects` in code and stop if anything is unexpected.
+- Never set `acknowledge` automatically. It records that a person agreed.
+- Limit how many changes one run can make.
+
+## If a confirmation times out
+
+You can't tell whether the change was saved. **Read the record before you try again.** Then nothing is sent or created twice.
+
+<NextGuide href="/developers/errors" title="Handle errors" />
