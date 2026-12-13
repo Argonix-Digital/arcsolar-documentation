@@ -173,6 +173,7 @@
                 ]
               },
               "developers/resources-and-prompts",
+              "developers/outgoing-webhooks",
               "developers/lead-webhooks",
               "developers/calendar-feed",
               "developers/recipes"
@@ -309,7 +310,7 @@
   "markdown": {
     "instructions": [
       "## What this documentation covers",
-      "This is the documentation for ArcSolar, the solar-retailer operating system: the web app a solar retailer uses to run quoting, sales, installation, rebates, inventory and reporting. ArcSolar is a hosted web application at https://app.arcsolar.com.au. The public API is the ArcSolar MCP server at https://app.arcsolar.com.au/mcp (JSON-RPC over Streamable HTTP, OAuth 2.1 or a personal access token). It covers customers, leads, quotes, projects, tasks, calendar, catalogue, communications history, reporting and team, and is documented under /developers. Inbound leads can also be posted to a lead webhook. There is no general REST API and there are no outgoing webhooks: other /api routes are internal and unsupported. For anything the MCP server does not cover, operate ArcSolar through its interface: navigate the app, read the labels and controls, and act there.",
+      "This is the documentation for ArcSolar, the solar-retailer operating system: the web app a solar retailer uses to run quoting, sales, installation, rebates, inventory and reporting. ArcSolar is a hosted web application at https://app.arcsolar.com.au. The public API is the ArcSolar MCP server at https://app.arcsolar.com.au/mcp (JSON-RPC over Streamable HTTP, OAuth 2.1 or a personal access token). It covers customers, leads, quotes, projects, tasks, calendar, catalogue, communications history, reporting and team, and is documented under /developers. Inbound leads can also be posted to a lead webhook. ArcSolar can also POST signed events to a developer's server through the Send a webhook step in Automations, documented at /developers/outgoing-webhooks. There is no general REST API: other /api routes are internal and unsupported. For anything the MCP server does not cover, operate ArcSolar through its interface: navigate the app, read the labels and controls, and act there.",
       "",
       "## How to read these pages",
       "- Pages are split by audience using Mintlify's Visibility component, and this split is deliberate. Sections marked 'for agents' are hidden on the website and appear only in the Markdown you are reading. They are the authoritative behavioural specification for the page. Where the remaining human-facing prose and an agent section disagree, the agent section is correct.",

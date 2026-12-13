@@ -1,7 +1,7 @@
 ---
 title: "Build with ArcSolar"
 sidebarTitle: "Overview"
-description: "Read and update ArcSolar from your own scripts, agents and apps, and send leads in from any system."
+description: "Read and update ArcSolar from your own scripts, agents and apps, get told when something happens, and send leads in."
 icon: "code"
 keywords:
   - "API"
@@ -15,11 +15,12 @@ keywords:
 
 import { NextGuide } from "/snippets/docs-visuals.jsx";
 
-ArcSolar gives developers one main API and two simple feeds.
+ArcSolar gives developers one main API, webhooks in both directions and a calendar feed.
 
 | Use | To | Sign in with |
 | --- | --- | --- |
 | [**MCP server**](/developers/mcp-server) | Read and update customers, quotes, projects, tasks, products and reports | OAuth 2.1, or a personal access token |
+| [**Outgoing webhooks**](/developers/outgoing-webhooks) | Get a signed `POST` when a lead arrives, a quote is accepted or a job moves | A signing secret |
 | [**Lead webhooks**](/developers/lead-webhooks) (Beta) | Send leads into ArcSolar from a form, supplier or another CRM | A secret URL |
 | [**Calendar feed**](/developers/calendar-feed) | Show ArcSolar events in another calendar | A secret URL |
 
@@ -60,7 +61,6 @@ Every role in every workspace can use the API. There's nothing to turn on.
 ## Not available
 
 - **A general REST API.** Other addresses under `app.arcsolar.com.au/api` serve ArcSolar's own apps. They aren't supported for outside use and can change without notice.
-- **Outgoing webhooks.** ArcSolar can't call your server when something changes yet. [Poll for changes](/developers/recipes#check-for-changes) instead.
 - **Some actions.** Billing, payments, role changes, phone number purchases, Amy's settings, free-form customer messages and permanent deletion stay in ArcSolar. See [What AI apps can never do](/ai-apps/overview#what-ai-apps-can-never-do).
 
 Need something that isn't here? Email **[support@arcsolar.com.au](mailto:support@arcsolar.com.au)** and tell us what you're building.

@@ -1,0 +1,224 @@
+---
+title: "Outgoing webhook reference"
+sidebarTitle: "Outgoing webhooks"
+description: "Get a signed POST from ArcSolar when a lead arrives, a quote is accepted or a job moves."
+icon: "send"
+keywords:
+  - "outgoing webhook"
+  - "event notifications"
+  - "Automations"
+  - "signature"
+  - "HMAC"
+  - "Zapier"
+  - "Make"
+  - "POST"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+ArcSolar can call your server when something happens. You choose when in **Automations**, so a webhook can also wait, follow conditions or run beside texts and tasks.
+
+## Set it up
+
+You need to be an **Administrator** or **Operations** member.
+
+1. Open [**Automations**](https://app.arcsolar.com.au/dashboard/automations) and select **New automation**.
+2. Choose what starts it, such as **Quote accepted**.
+3. Add **Send a webhook**.
+4. Paste your **Endpoint URL** and select **Connect**.
+5. Select **Send test**. ArcSolar posts example data and shows what your endpoint answered.
+6. Select **Copy** under **Signing secret** and give it to your developer.
+7. Switch the automation to **Live**, then select **Turn on**.
+
+<Note>
+A new automation starts in **Test**. In Test it records what it would do and sends nothing. **Send test** always sends.
+</Note>
+
+To change the address later, turn the automation off, select **Change**, then turn it on again.
+
+### Zapier and Make
+
+Create a **Webhooks by Zapier** (Catch Hook) or Make **Custom webhook** trigger, and paste its URL as the **Endpoint URL**. Select **Send test** so it learns the fields.
+
+## What starts a webhook
+
+| In ArcSolar | `automation.trigger` |
+| --- | --- |
+| New lead | `lead.created` |
+| Lead edited | `lead.updated` |
+| Pipeline stage changed | `opportunity.stage_changed` |
+| Quote sent | `quote.sent` |
+| Quote viewed | `quote.viewed` |
+| Quote accepted | `quote.accepted` |
+| Quote still unpaid | `quote.unpaid` |
+| Deposit paid | `deposit.paid` |
+| Project stage changed | `project.stage_changed` |
+| Installation booked | `install.booked` |
+| Installation completed | `install.completed` |
+| Project completed | `project.completed` |
+| Every day | `schedule.daily` |
+| Every week | `schedule.weekly` |
+
+## What we send
+
+```json
+{
+  "event": "automation.step",
+  "sentAt": "2026-12-12T03:04:05.000Z",
+  "automation": {
+    "id": "b3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "name": "Tell our system",
+    "trigger": "quote.accepted"
+  },
+  "run": {
+    "id": "7d1b3c58-94ef-4e20-a6c7-3f5280b9d1e4",
+    "step": "hook"
+  },
+  "record": {
+    "customerId": "2f6f0d1e-0b1a-4c55-8a3e-5d1c7e9b4f20",
+    "opportunityId": "c4b7e912-6d3f-4a80-b25e-19f8a0d3c657",
+    "quoteId": "5a9c2e74-3d18-4b06-9f51-c08e7b2d6a13"
+  },
+  "values": {
+    "first_name": "Jane",
+    "customer_name": "Jane Citizen",
+    "rep_first_name": "Sam",
+    "brand_name": "Sunrise Solar",
+    "quote_link": "https://example.com/estimates/example",
+    "quote_reference": "EST-2051",
+    "project_reference": ""
+  }
+}
+```
+
+| Field | What it is |
+| --- | --- |
+| `event` | `automation.step`, or `automation.test` for **Send test** |
+| `sentAt` | When this attempt was sent, in UTC |
+| `automation.trigger` | What started the automation, from the table above |
+| `run.id` | One run of the automation for one record |
+| `record` | IDs of the customer, sale, quote and project. Ones that don't exist are left out |
+| `values` | Short text values. Ones that don't apply are empty |
+
+Every day and every week automations aren't about one customer. Their `record` is empty, and `values` has `brand_name`, `period_leads`, `period_quotes_sent` and `period_quotes_accepted`.
+
+We may add fields. Ignore any you don't know.
+
+### Get the full record
+
+The webhook is deliberately small. Use its IDs with the [MCP server](/developers/mcp-server) to read more, with `call_tool` from the [quickstart](/developers/quickstart#2-call-a-tool):
+
+```python
+customer = call_tool("get_customer_360", {"customer": payload["record"]["customerId"]})
+```
+
+## Check the signature
+
+Each request has these headers:
+
+| Header | What it is |
+| --- | --- |
+| `X-ArcSolar-Signature` | `sha256=` and the HMAC-SHA256 of `<timestamp>.<raw body>`, in hex |
+| `X-ArcSolar-Timestamp` | When it was signed, in Unix seconds |
+| `X-ArcSolar-Delivery` | This delivery's ID. It stays the same when we try again |
+
+Use the signing secret exactly as copied, as text. Check the **raw body**, before any JSON parsing.
+
+<CodeGroup>
+
+```ts Node.js
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { createServer } from "node:http";
+
+const secret = process.env.ARCSOLAR_SIGNING_SECRET!;
+
+function isFromArcSolar(body: string, timestamp: string, signature: string) {
+  if (!(Math.abs(Date.now() / 1000 - Number(timestamp)) < 300)) return false;
+  const expected = `sha256=${createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex")}`;
+  return signature.length === expected.length && timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+}
+
+createServer(async (request, response) => {
+  let body = "";
+  for await (const chunk of request.setEncoding("utf8")) body += chunk;
+
+  const timestamp = String(request.headers["x-arcsolar-timestamp"] ?? "");
+  const signature = String(request.headers["x-arcsolar-signature"] ?? "");
+  if (!isFromArcSolar(body, timestamp, signature)) return response.writeHead(401).end();
+
+  response.writeHead(200).end();
+  const payload = JSON.parse(body);
+  console.log(request.headers["x-arcsolar-delivery"], payload.automation.trigger, payload.values);
+}).listen(3000);
+```
+
+```python Python
+import hashlib
+import hmac
+import json
+import os
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+SECRET = os.environ["ARCSOLAR_SIGNING_SECRET"].encode()
+
+
+def is_from_arcsolar(body, timestamp, signature):
+    if not timestamp.isdigit() or abs(time.time() - int(timestamp)) > 300:
+        return False
+    expected = "sha256=" + hmac.new(SECRET, timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(signature.encode(), expected.encode())
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        timestamp = self.headers.get("X-ArcSolar-Timestamp", "")
+        signature = self.headers.get("X-ArcSolar-Signature", "")
+        genuine = is_from_arcsolar(body, timestamp, signature)
+        self.send_response(200 if genuine else 401)
+        self.end_headers()
+        if genuine:
+            payload = json.loads(body)
+            print(self.headers["X-ArcSolar-Delivery"], payload["automation"]["trigger"], payload["values"])
+
+
+HTTPServer(("", 3000), Handler).serve_forever()
+```
+
+</CodeGroup>
+
+One secret covers every webhook in your organisation. Keep it on your server.
+
+## Answer quickly
+
+Reply with any `2xx` status within **10 seconds**, then do the work. We ignore the response body.
+
+| Your answer | What ArcSolar does |
+| --- | --- |
+| `2xx` | Marks the step sent |
+| `408`, `429`, `5xx`, no answer or no connection | Tries again with growing gaps, up to 6 attempts |
+| Anything else, including a redirect | Marks the step failed, and doesn't try again |
+
+- **Expect repeats.** If your answer gets lost, the same delivery arrives again. Save each `X-ArcSolar-Delivery` and skip ones you've seen.
+- **Don't rely on order.** Deliveries usually arrive within a few minutes, but a retry can land after a newer one.
+
+See each result in the automation's **Activity**.
+
+## Address rules
+
+- `https://` on the standard port, 443
+- A public host, with no username or password in the URL
+- A path and query string are fine. Both are stored encrypted, and ArcSolar only ever shows the domain
+
+## If something's wrong
+
+| You see | Do this |
+| --- | --- |
+| Nothing arrives | Check the automation is **Live** and on. Test mode sends nothing |
+| The address answered HTTP 401 or 403 | Check the signing secret, and that you sign the raw body |
+| The address answered HTTP 301 or 308 | Enter the final address. We don't follow redirects |
+| No answer within 10 seconds | Reply first, then do the work |
+| The address is not on the public internet | Use a public address, or a tunnel while you're developing |
+
+<NextGuide href="/developers/recipes" title="See common integrations" />
