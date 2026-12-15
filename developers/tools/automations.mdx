@@ -1,0 +1,291 @@
+---
+title: "Automations"
+sidebarTitle: "Automations"
+description: "Reference for get_automations, edit_automation and set_automation_state, including built-in automations."
+icon: "workflow"
+keywords:
+  - "get_automations"
+  - "edit_automation"
+  - "set_automation_state"
+  - "automations API"
+  - "built-in automations"
+  - "review request"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+These tools work on your organisation's automations, and on ArcSolar's built-in ones: appointment messages, deal updates, the welcome text, the review request, missed call texts and the quote texts. They use the same checks as the Automations page.
+
+## get_automations
+
+**Read** · Administrator, Operations
+
+Reads automations. It changes nothing, and never returns webhook addresses or signing secrets.
+
+| `view` | Needs | What it does |
+| --- | --- | --- |
+| `list` | | Every automation and built-in one, with its state. This is the default |
+| `detail` | `automation_id` | One automation's steps and the words of each message |
+| `runs` | `automation_id` | Recent runs, and why a run was skipped |
+| `versions` | `automation_id` | Earlier versions |
+| `test_run` | `automation_id` | What it would do for a record now. Nothing is sent |
+| `templates` | | Templates to start from |
+| `builtin` | `builtin` | One built-in automation: each message's words, example, fields, switch and `step_version` |
+
+`view: "builtin"` also says whether it would send now and what stops it, and `you_can_change` says whether this person can change it. The old keys `review_request_text` and `review_request_email` open that one message.
+
+### Parameters
+
+<ParamField body="view" type="string">
+  list: every automation. detail: one automation's steps and words. `test_run`: what it would do now. builtin: one of ArcSolar's built-in automations, every message with its words and `step_version`. Values: `list`, `detail`, `runs`, `versions`, `test_run`, `templates`, `builtin`. Default `list`.
+</ParamField>
+<ParamField body="automation_id" type="uuid">
+  From view=list. Needed for detail, versions and `test_run`.
+</ParamField>
+<ParamField body="status" type="string">
+  list: only these. Default all. Values: `active`, `off`, `archived`, `all`.
+</ParamField>
+<ParamField body="run_status" type="string">
+  runs: skipped shows why it stopped; attention shows runs that failed. Values: `all`, `waiting`, `skipped`, `attention`.
+</ParamField>
+<ParamField body="before" type="datetime">
+  runs: `next_before` from the previous page.
+</ParamField>
+<ParamField body="record_id" type="uuid">
+  `test_run`: a lead, quote or project to try it on. Leave out for the most recent one.
+</ParamField>
+<ParamField body="builtin" type="string">
+  builtin: which one, from view=list `built_in`. Values: `quote_follow_up_texts`, `appointment_reminders`, `deal_stage_updates`, `new_lead_welcome_text`, `review_request`, `missed_call_texts`, `review_request_text`, `review_request_email`.
+</ParamField>
+
+### Example
+
+```json
+{ "view": "builtin", "builtin": "review_request" }
+```
+
+Each message is in `steps`, with its `builtin_step`, `text`, `on` and `step_version`. Pass `builtin_step` and `step_version` back when you change it.
+
+## edit_automation
+
+**Change** · Administrator, Operations
+
+Creates and changes automations. Every change is [previewed first](/developers/making-changes).
+
+| Action | What it does |
+| --- | --- |
+| `create` | Creates an automation from a template, or from `starts_when` and `operations`. It starts off and in Test |
+| `edit_message` | Changes the words of one message step |
+| `edit_steps` | Adds, changes, moves or removes steps, and connects them |
+| `set_trigger` | Changes what starts it |
+| `rename` | Changes its name or description |
+| `duplicate`, `save_as_template` | Copies it, or saves it as a template |
+| `restore_version` | Goes back to an earlier version |
+| `reset_builtin` | Resets a built-in automation |
+| `add_builtin` | Brings back a removed quote automation, already turned on |
+| `edit_builtin` | Changes one built-in message: its words, subject, days, review link or sender |
+
+- Changing an automation needs the `revision` you read. If it changed since, the change is refused.
+- A change to one that's on and Live, a built-in message that's on, and `add_builtin` reach customers. The preview shows the new customer messages in full, and confirming needs `acknowledge: true`.
+- Turn a new automation on with [`set_automation_state`](#set_automation_state).
+
+### Change a built-in message
+
+`edit_builtin` needs `builtin`, `builtin_step` and the `step_version` you read with `get_automations`. Then send one of:
+
+- `message` with new `text` (and `subject` for an email)
+- `use_arcsolar_wording: true` to go back to ArcSolar's words
+- `days`, for a quote follow-up
+- `review_link`, shared by the review text and email
+- `sender_member_id` with `line_id`, for the welcome text
+
+```json
+{
+  "action": "edit_builtin",
+  "builtin": "review_request",
+  "builtin_step": "STEP_FROM_GET_AUTOMATIONS",
+  "step_version": "VERSION_FROM_GET_AUTOMATIONS",
+  "message": { "text": "YOUR NEW WORDS" }
+}
+```
+
+Details go in braces, such as `{first_name}`. Use only the fields in `fields_you_can_use`, and keep anything in `must_keep`.
+
+If the message changed since you read it, the change is refused and nothing is saved. Read it again and use the new `step_version`.
+
+Only Administrators can change built-in automations. Operations can read them.
+
+For the words of the standard quote texts, you can also use [`update_message_wording`](/developers/tools/settings#update_message_wording).
+
+### Parameters
+
+<Accordion title="All parameters (20)">
+  <ParamField body="action" type="string" required>
+    What to change. `add_builtin` brings back a removed quote automation, already turned on. Values: `create`, `edit_message`, `edit_steps`, `set_trigger`, `rename`, `duplicate`, `save_as_template`, `restore_version`, `reset_builtin`, `add_builtin`, `edit_builtin`.
+  </ParamField>
+  <ParamField body="automation_id" type="uuid">
+    From `get_automations`. Needed for everything except create and `add_builtin`.
+  </ParamField>
+  <ParamField body="revision" type="integer">
+    From `get_automations` view=detail. Needed to change an existing one.
+  </ParamField>
+  <ParamField body="name" type="string">
+    create, rename, `save_as_template`. A duplicate is called "Copy of ..."; rename it afterwards. At most 120 characters.
+  </ParamField>
+  <ParamField body="description" type="string">
+    At most 160 characters.
+  </ParamField>
+  <ParamField body="template" type="string">
+    create: start from a template (`get_automations` view=templates).
+  </ParamField>
+  <ParamField body="starts_when" type="string">
+    create without a template: what starts it. Values: `lead.created`, `lead.updated`, `opportunity.stage_changed`, `quote.sent`, `quote.viewed`, `quote.accepted`, `quote.unpaid`, `deposit.paid`, `project.stage_changed`, `install.booked`, `install.completed`, `project.completed`, `schedule.daily`, `schedule.weekly`.
+  </ParamField>
+  <ParamField body="trigger" type="object">
+    `set_trigger`, or create when the start needs settings, such as a schedule's hour.
+    <Expandable title="fields">
+      <ParamField body="kind" type="string" required>
+        Values: `lead.created`, `lead.updated`, `opportunity.stage_changed`, `quote.sent`, `quote.viewed`, `quote.accepted`, `quote.unpaid`, `deposit.paid`, `project.stage_changed`, `install.booked`, `install.completed`, `project.completed`, `schedule.daily`, `schedule.weekly`.
+      </ParamField>
+      <ParamField body="hour" type="integer" />
+      <ParamField body="weekday" type="integer" />
+      <ParamField body="days" type="integer" />
+      <ParamField body="from" type="string">
+        Values: `sent`, `accepted`.
+      </ParamField>
+      <ParamField body="fields" type="string[]">
+        Values: `rep`, `priority`, `details`, `notes`. Up to 4 items.
+      </ParamField>
+      <ParamField body="journey" type="boolean" />
+      <ParamField body="maxFollowUps" type="integer" />
+    </Expandable>
+  </ParamField>
+  <ParamField body="step_id" type="string">
+    `edit_message`: the step from `get_automations` view=detail.
+  </ParamField>
+  <ParamField body="message" type="object">
+    `edit_message`, `edit_builtin`: the new words. Details go in braces, such as \{`first_name`\}. A text is up to 320 characters.
+    <Expandable title="fields">
+      <ParamField body="subject" type="string">
+        At most 200 characters.
+      </ParamField>
+      <ParamField body="text" type="string">
+        At most 5,000 characters.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="operations" type="object[]">
+    `edit_steps`, or create: the edits, applied in order. To change only the words of a message use `edit_message`. Up to 20 items.
+    <Expandable title="fields">
+      <ParamField body="op" type="string" required>
+        Values: `add_step`, `change_step`, `move_step`, `remove_step`, `connect`, `disconnect`.
+      </ParamField>
+      <ParamField body="step_id" type="string">
+        The step to edit, or that the line starts from. `add_step`: a name of your choice, to use in later edits.
+      </ParamField>
+      <ParamField body="after" type="string">
+        `add_step`: the step it follows. The first step is "trigger".
+      </ParamField>
+      <ParamField body="branch" type="string">
+        `add_step`, connect, disconnect: the way out of the earlier step. next (default), or yes or no after a condition.
+      </ParamField>
+      <ParamField body="to" type="string">
+        connect: the step the line leads to.
+      </ParamField>
+      <ParamField body="settings" type="object">
+        `add_step`, `change_step`: a condition, a wait or something to do. Replaces all of a step's settings.
+      </ParamField>
+      <ParamField body="x" type="number">
+        `move_step`: where it sits on the page. To change the order, remove it and add it again.
+      </ParamField>
+      <ParamField body="y" type="number" />
+    </Expandable>
+  </ParamField>
+  <ParamField body="version_id" type="uuid">
+    `restore_version`: from `get_automations` view=versions.
+  </ParamField>
+  <ParamField body="builtin" type="string">
+    `add_builtin`, `edit_builtin`: from `get_automations`. Values: `quote_follow_up_texts`, `quote_viewed_text`, `quote_accepted_text`, `appointment_reminders`, `deal_stage_updates`, `new_lead_welcome_text`, `review_request`, `missed_call_texts`, `review_request_text`, `review_request_email`.
+  </ParamField>
+  <ParamField body="builtin_step" type="string">
+    `edit_builtin`: from view=builtin.
+  </ParamField>
+  <ParamField body="step_version" type="string">
+    `edit_builtin`: from view=builtin. At most 200 characters.
+  </ParamField>
+  <ParamField body="use_arcsolar_wording" type="boolean">
+    `edit_builtin`: true goes back to ArcSolar's words.
+  </ParamField>
+  <ParamField body="days" type="integer">
+    `edit_builtin`: quote follow-up days.
+  </ParamField>
+  <ParamField body="review_link" type="string">
+    `edit_builtin`: shared by the review text and email. At most 1,200 characters.
+  </ParamField>
+  <ParamField body="sender_member_id" type="string">
+    `edit_builtin`: from `sends_from`.options.
+  </ParamField>
+  <ParamField body="line_id" type="string">
+    `edit_builtin`: with `sender_member_id`.
+  </ParamField>
+</Accordion>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## set_automation_state
+
+**Change** · Administrator, Operations
+
+Turns automations on or off and changes who looks after them. Every change is [previewed first](/developers/making-changes).
+
+| Action | What it does |
+| --- | --- |
+| `turn_on`, `turn_off` | Turns an automation on or off |
+| `set_test`, `set_live` | In Test it only records what it would do. Live, it really acts |
+| `archive`, `restore` | Archives it, or brings it back |
+| `set_owner`, `set_editors` | Changes its owner, or who may edit it |
+| `set_favourite` | Adds it to, or removes it from, your favourites |
+| `builtin_on`, `builtin_off` | Switches a built-in automation, or one of its messages |
+
+- On and Live means it can message customers by itself. The preview shows every customer message and how often it would have run. Confirming needs `acknowledge: true`.
+- `builtin_on` and `builtin_off` with only `builtin` switch the whole built-in, where it has one switch. Add `builtin_step` and its `step_version` to switch one message.
+- Turning the review request back on brings back the messages that were on before. If ArcSolar doesn't know which, nothing changes and the answer asks you to choose. `review_messages: "both"` turns on the text and the email.
+- A switch that's already as asked answers `status: "unchanged"`.
+- Only Administrators can switch built-in automations.
+
+### Parameters
+
+<ParamField body="action" type="string" required>
+  `set_test`: it only records what it would do. `set_live`: it really acts. `builtin_on`/off: built-in messages. Values: `turn_on`, `turn_off`, `set_test`, `set_live`, `archive`, `restore`, `set_owner`, `set_editors`, `set_favourite`, `builtin_on`, `builtin_off`.
+</ParamField>
+<ParamField body="automation_id" type="uuid">
+  From `get_automations`. Not used by `builtin_on` and `builtin_off`.
+</ParamField>
+<ParamField body="revision" type="integer">
+  From `get_automations`. Needed for everything except `set_favourite`, `builtin_on` and `builtin_off`.
+</ParamField>
+<ParamField body="builtin" type="string">
+  `builtin_on`, `builtin_off`: a built-in from `get_automations` view=list. Without `builtin_step`: `appointment_reminders`, `review_request`, `review_request_text`, `review_request_email` (`review_request` is its text and its email together). Values: `quote_follow_up_texts`, `appointment_reminders`, `deal_stage_updates`, `new_lead_welcome_text`, `review_request`, `missed_call_texts`, `review_request_text`, `review_request_email`.
+</ParamField>
+<ParamField body="builtin_step" type="string">
+  `builtin_on`, `builtin_off`: one message, from `get_automations` view=builtin.
+</ParamField>
+<ParamField body="step_version" type="string">
+  `builtin_on`, `builtin_off` with `builtin_step`: its `step_version` as read. At most 200 characters.
+</ParamField>
+<ParamField body="review_messages" type="string">
+  `builtin_on`, builtin=`review_request`: `as_before` (default) brings back the messages that were on before; both turns on the text and the email.
+</ParamField>
+<ParamField body="owner_member_id" type="uuid">
+  `set_owner`: an Administrator, Developer or Operations member.
+</ParamField>
+<ParamField body="editors" type="string">
+  `set_editors`: everyone who manages automations, or only its owner, Administrators and Developers. Values: `managers`, `owner`.
+</ParamField>
+<ParamField body="favourite" type="boolean">
+  `set_favourite`: your own favourites only.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+<NextGuide href="/developers/tools/settings" title="Read and change organisation settings" />

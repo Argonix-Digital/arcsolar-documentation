@@ -33,6 +33,8 @@ for customer in all_rows("search_records", {"stage": "new"}, "results"):
     print(customer["reference"], customer["name"])
 ```
 
+Don't rely on a `total`: most lists don't have one. To count leads, call [`find_leads`](/developers/tools/leads#find_leads) with `"view": "count"` and your `filters`. If a cursor is refused, start again without one.
+
 ## Check for changes
 
 To hear about a change as it happens, use an [outgoing webhook](/developers/outgoing-webhooks). To catch up after downtime, or for changes no trigger covers, check on a schedule. Every 15 minutes suits most integrations.
@@ -46,7 +48,7 @@ import pathlib
 SEEN = pathlib.Path("accepted.json")
 seen = set(json.loads(SEEN.read_text())) if SEEN.exists() else set()
 
-for quote in all_rows("manage_quote", {"action": "list", "statuses": ["Accepted"]}, "items"):
+for quote in all_rows("get_quotes", {"view": "list", "statuses": ["Accepted"]}, "items"):
     key = quote["reference"]
     if key not in seen:
         print("New acceptance:", key)
@@ -55,7 +57,7 @@ for quote in all_rows("manage_quote", {"action": "list", "statuses": ["Accepted"
 SEEN.write_text(json.dumps(sorted(seen)))
 ```
 
-`list` covers your newest 200 sent quotes. For older ones, use `"action": "search"` with `"query": "Accepted"`.
+`list` reads your quotes newest first, one page at a time. Add `"sent_from": "2026-12-01"` to read only quotes sent on or after a date.
 
 On a connection with several organisations, add `"organisation": "your-slug"`.
 

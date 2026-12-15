@@ -169,6 +169,9 @@
                   "developers/tools/catalogue",
                   "developers/tools/communications",
                   "developers/tools/reporting",
+                  "developers/tools/amy",
+                  "developers/tools/automations",
+                  "developers/tools/settings",
                   "developers/tools/team-and-support"
                 ]
               },

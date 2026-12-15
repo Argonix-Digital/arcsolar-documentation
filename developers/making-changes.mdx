@@ -71,9 +71,32 @@ Show `title`, `details` and `effects` to the person. If they agree, send the **s
 
 The token lasts 10 minutes. It only works for the same person, organisation and arguments. If you change anything, or the record changes first, preview again.
 
+## 3. Read the result
+
+**Nothing is saved until a result says so.**
+
+| `status` | Meaning |
+| --- | --- |
+| `preview` | Nothing was saved. Show the preview, then confirm |
+| `saved` | ArcSolar saved the change |
+| `unchanged` | It's already as you asked, so there's nothing to save or confirm |
+| `needs_review` | Part of it may be done. `message` says which part. Read the record before you do anything else |
+
+Some tools name the change instead of `saved`, such as `created`, `sent`, `stage_changed` or `note_added`. [`import_leads`](/developers/tools/leads#import_leads) answers `imported`, `partial` or `time_limit`.
+
+A change that wasn't saved comes back as a [tool error](/developers/errors#3-tool-error), never as `saved`:
+
+- **"This was not saved."** ArcSolar refused it and says why. Fix that, then preview again.
+- **"ArcSolar could not confirm whether this was saved."** Read the record before you try again.
+- **"Preview first"** or **"needs the person's explicit acknowledgement"**. The confirmation was missing its token or `acknowledge`. Nothing changed.
+
+If you send the same confirmation twice, the second answer says so. For example, a repeated quote `send` answers `status: "already_created"` with the quote's reference, and nothing is sent again. A record the first confirmation removed or changed is reported as "may already have been saved".
+
 ## Acknowledgements
 
-Some previews also return an `acknowledgement`, for example when sending a quote or marking a job installed. Show the person that exact text. Add `"acknowledge": true` to the second call only after they agree.
+Some previews also return an `acknowledgement`, for example when sending a quote, marking a job installed, or a change that can message customers by itself. Show the person that exact text. Add `"acknowledge": true` to the second call only after they agree.
+
+A preview lists the automations and built-in texts a change can start, such as moving a lead or booking an installation. If they change before you confirm, the confirmation is refused. Preview again.
 
 ## Tools that work a little differently
 
@@ -82,7 +105,7 @@ Some previews also return an `acknowledgement`, for example when sending a quote
 | [`import_leads`](/developers/tools/leads#import_leads) | The first call is a dry run that checks every row, then `confirm` and `confirmation_token` |
 | [`upsert_catalogue_pricing`](/developers/tools/catalogue#upsert_catalogue_pricing) | Uses `dry_run: false` and `confirm_token` |
 | [`manage_quote`](/developers/tools/quotes#manage_quote) | Solar and battery drafts need a preview. `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once |
-| [`update_project_operations`](/developers/tools/projects#update_project_operations) | `compliance_status` saves at once, with no preview |
+| [`update_leads_in_bulk`](/developers/tools/leads#update_leads_in_bulk) | Each lead is saved on its own. Leads that changed since the preview are left out and named |
 | [`upload_job_attachment`](/developers/tools/projects#upload_job_attachment) | Uploads at once. The same file with the same details is saved once |
 
 ## Run changes without a person

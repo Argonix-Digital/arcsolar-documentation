@@ -1,13 +1,14 @@
 ---
 title: "Reporting and status"
 sidebarTitle: "Reporting and status"
-description: "Reference for get_reporting_summary, get_amy_status and get_integrations_health."
+description: "Reference for get_reporting_summary, get_financial_report and get_integrations_health."
 icon: "chart-column"
 keywords:
   - "get_reporting_summary"
-  - "get_amy_status"
+  - "get_financial_report"
   - "get_integrations_health"
   - "reporting API"
+  - "financial report"
   - "KPI"
 ---
 
@@ -23,7 +24,7 @@ Returns figures for a period, in the organisation's time zone. Choose up to five
 | --- | --- | --- |
 | `commercial` | Pipeline, conversion, lead sources and representatives | Administrator, Operations, Finance, Sales manager (their team). Sales get their own `rep` section instead |
 | `phones` | Calls | Administrator, Operations, Finance, Sales manager (their team), Sales (their own) |
-| `rep` | One representative's results | Administrator (anyone), Sales manager (their team), others only themselves |
+| `rep` | One representative's results, including `accepted_in_period`: their own quotes accepted in exactly the dates asked for | Administrator (anyone), Sales manager (their team), others only themselves |
 | `activity` | One row per representative: calls, quotes, appointments and overdue tasks | Administrator, Operations, Sales manager (their team), Sales (their own) |
 | `lead_management` | Leads created, contacted, qualified, converted and unworked | Administrator, Operations, Finance, Sales (their own), External marketing (leads shared with them) |
 | `operations` | Jobs scheduled and completed | Administrator, Operations, Finance |
@@ -32,38 +33,42 @@ Returns figures for a period, in the organisation's time zone. Choose up to five
 
 Sections the person can't read are listed in `not_included`.
 
+For money over any dates, use [`get_financial_report`](#get_financial_report). For who owes money, by name, use `sections: ["finance"]` with `include_names: true`. For lead counts by source, use [`find_leads`](/developers/tools/leads#find_leads).
+
 <Note>
 `commercial`, `phones`, `operations` and `rep` use rolling 30, 90 or 365-day windows. Check `period_used` in the result before you label a chart. `activity` doesn't include calls from personal mobiles.
 </Note>
 
 ### Parameters
 
-<ParamField body="period" type="string" default="this_month">
+<ParamField body="period" type="string">
   Calendar window in the organisation's time zone: today, yesterday, `last_7` (the 7 days ending today), `last_30`, `this_week` (Monday to today), `last_week` (Monday to Sunday), `this_month`, `last_month`, `this_quarter`, or custom with from and to. Default `this_month`.
 </ParamField>
-<ParamField body="from" type="date">
+<ParamField body="from" type="string">
   First day of a custom period, YYYY-MM-DD. Only with period=custom.
 </ParamField>
-<ParamField body="to" type="date">
+<ParamField body="to" type="string">
   Last day of a custom period (inclusive), YYYY-MM-DD, not after today, at most 365 days after from. Only with period=custom.
 </ParamField>
 <ParamField body="sections" type="string[]">
-  Which reports to include (at most 5). commercial: pipeline, conversion, lead sources, representatives (Sales managers: team totals). phones: calls. operations: jobs scheduled and completed. rep: one representative's KPIs (Sales managers: team members). finance: company revenue and deposits. amy: Amy's activity. `lead_management`: leads created, contacted, qualified, converted and unworked, in total and per representative, for the exact period. activity: one row per representative for the exact period (outbound calls, talk minutes, quotes sent and viewed, appointments booked, overdue tasks, missed callbacks, last activity); Sales only their own row, Sales managers their approved team, Administrators and Operations everyone. Default depends on role (Sales: phones and rep; Sales managers: commercial; managers: commercial and phones; finance: commercial and finance; external marketing: `lead_management`).
+  Which reports to include (at most 5). commercial: pipeline, conversion, lead sources, representatives (Sales managers: team totals). phones: calls. operations: jobs scheduled and completed. rep: one representative's KPIs (Sales managers: team members). finance: company revenue and deposits. amy: Amy's activity. `lead_management`: leads created, contacted, qualified, converted and unworked, in total and per representative, for the exact period. activity: one row per representative for the exact period (outbound calls, talk minutes, quotes sent and viewed, appointments booked, overdue tasks, missed callbacks, last activity); Sales only their own row, Sales managers their approved team, administrators, developers and operations everyone. Default depends on role (Sales: phones and rep; Sales managers: commercial; managers: commercial and phones; finance: commercial and finance; external marketing: `lead_management`).
 </ParamField>
 <ParamField body="member_id" type="uuid">
-  One team member for the rep section (and phones for organisation-wide roles; activity treats it as `member_ids` = [`member_id`]), from the representatives list of the commercial or phones section. Administrators may choose anyone; operations and finance only themselves for rep; Sales managers themselves or an approved representative; Sales representatives only themselves.
+  One team member for the rep section (and phones for organisation-wide roles; activity treats it as `member_ids`=[`member_id`]), from the representatives list of the commercial or phones section. Administrators and developers may choose anyone; operations and finance only themselves for rep; Sales managers themselves or an approved representative; Sales representatives only themselves.
 </ParamField>
 <ParamField body="member_ids" type="uuid[]">
-  Activity only: the team members to include (default: Sales yourself; Sales managers you and your approved representatives; others every active Sales representative and manager). Ids outside your scope are left out with a note. Up to 20 items.
+  activity only: the team members to include (default: Sales yourself; Sales managers you and your approved representatives; others every active Sales representative and manager). Ids outside your scope are left out with a note. Up to 20 items.
 </ParamField>
-<ParamField body="selling_brand" type="string" default="all">
+<ParamField body="selling_brand" type="string or uuid">
   Selling brand filter for commercial, operations, rep and finance: all (default), unattributed, or a selling brand uuid. Phone, team and lead figures always cover all brands.
 </ParamField>
-<ParamField body="include_names" type="boolean" default="false">
+<ParamField body="include_names" type="boolean">
   Include customer names in attention, won-deal and payments-to-collect lists (only where the role already sees them in ArcSolar). Default false: customer references only.
 </ParamField>
 
 Also takes `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+`cursor` pages either `activity` or `finance`, one per call.
 
 ### Example
 
@@ -94,44 +99,59 @@ Also takes `cursor` for [paging](/developers/mcp-server#page-through-a-list).
 }
 ```
 
-## get_amy_status
+## get_financial_report
 
-**Read** · Administrator, Operations
+**Read** · Administrator, Operations, Finance
 
-Shows what Amy, ArcSolar's AI appointment setter, is doing. It changes nothing.
+Returns company money figures for any dates, up to 366 days apart. Each figure says what it counts and which date it uses.
 
-| Action | What it does |
+| Figure | What it is |
 | --- | --- |
-| `queue` | Shows each lead's state, why, and when Amy will next contact them |
-| `calls` | Lists Amy's calls with the outcome, length and summary. Recording links last 15 minutes |
+| `accepted_value`, `accepted_deals`, `average_deal` | Value and number of accepted deals, and the average deal |
+| `received`, `refunds`, `net_received` | Money received, refunds, and received less refunds |
+| `invoiced` | Payments invoiced |
+| `owed_now`, `deposits_owed_now` | Money owed now, split by how late it is, and deposits still owed |
+
+- Leave out `figures` for `accepted_value`, `accepted_deals`, `received`, `refunds`, `net_received` and `owed_now`.
+- `group_by` splits each figure by day, week, month, quarter, sales rep, brand or payment method. Daily figures cover up to 92 days.
+- `compare: true` adds the same number of days just before. It isn't last month or last quarter: for those, call again with their dates.
+- `rep` and `brand` take an ID or an exact name. A name that doesn't match is refused with the closest names and their IDs.
+- It gives totals, not names. It doesn't give margin, commission owed or rebate money owed.
+- Money is in Australian dollars including GST. For one customer's payments, use [`get_payment_status`](/developers/tools/quotes#get_payment_status).
 
 ### Parameters
 
-<ParamField body="action" type="string" required>
-  `queue`: who Amy will call, when, and why not. `calls`: Amy's call report with recording links.
+<ParamField body="from" type="string" required>
+  First day, YYYY-MM-DD, in the organisation's time zone.
 </ParamField>
-<ParamField body="lead" type="string">
-  Optional customer id or reference (CUS-…) from `search_records`, or an Amy lead id from an earlier result.
+<ParamField body="to" type="string" required>
+  Last day, included.
 </ParamField>
-<ParamField body="state" type="string">
-  `queue` only: one lead state (queued, `calling_now`, `waiting_next_attempt`, `outside_calling_hours`, booked, `with_sales_rep`, `max_attempts_reached`, stopped).
+<ParamField body="figures" type="string[]">
+  Leave out for `accepted_value`, `accepted_deals`, received, refunds, `net_received` and `owed_now`. Values: `accepted_value`, `accepted_deals`, `average_deal`, `received`, `refunds`, `net_received`, `invoiced`, `owed_now`, `deposits_owed_now`. Up to 9 items.
 </ParamField>
-<ParamField body="outcome" type="string">
-  `calls` only: one outcome (`follow_up_agreed`, busy, `not_interested`, `no_conversation`, renting, boarding, `dead_number`, other).
+<ParamField body="group_by" type="string">
+  Also split each figure by this. Values: `day`, `week`, `month`, `quarter`, `rep`, `brand`, `payment_method`.
 </ParamField>
-<ParamField body="min_duration_seconds" type="integer">
-  `calls` only: only calls at least this many seconds long.
+<ParamField body="compare" type="boolean">
+  true also returns the same number of days just before, not last month or last quarter. For those, call again with their dates.
 </ParamField>
-<ParamField body="since" type="datetime">
-  `calls` only: ISO 8601 start (inclusive).
+<ParamField body="rep" type="string">
+  Only this sales rep: member id or exact name. At most 120 characters.
 </ParamField>
-<ParamField body="until" type="datetime">
-  `calls` only: ISO 8601 end (exclusive).
+<ParamField body="brand" type="string">
+  Only this selling brand: id or exact name. At most 160 characters.
 </ParamField>
 
-Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+### Example
 
+Money received in November, by week, compared with the 30 days before:
 
+```json
+{ "from": "2026-11-01", "to": "2026-11-30", "figures": ["received", "net_received"], "group_by": "week", "compare": true }
+```
+
+The result has `from`, `to`, `time_zone`, `compared_with` and one entry in `figures` for each figure, with its `groups`. `not_included` and `notes` say what the figures leave out.
 
 ## get_integrations_health
 
@@ -139,12 +159,33 @@ Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-
 
 Checks each integration from ArcSolar's own records. Each section returns a `status` of `healthy`, `attention`, `not_connected`, `unknown` or `not_permitted`, a summary and where to fix it.
 
-`unknown` means ArcSolar couldn't check just now. It doesn't mean the integration is disconnected. `inventory` and `my_phone` are included only if you ask for them.
+`unknown` means ArcSolar couldn't check just now. It doesn't mean the integration is disconnected. `info` means the section answers a question and nothing was checked.
+
+`inventory`, `my_phone`, `lead_routing`, `project_rebate_ready` and `how_to_connect` are included only if you ask for them by name:
+
+| Section | What it answers |
+| --- | --- |
+| `lead_routing` | Who gets new leads |
+| `project_rebate_ready` | What one `project` still needs for a GreenDeal application |
+| `how_to_connect` | The steps to connect the tool named in `provider` |
+
+With `rebate_providers` and a `provider`, it also lists the applications ArcSolar has from that provider. Use `query` to find one. AI apps can't connect or disconnect a tool. Send the person to the page in `action_hint`.
 
 ### Parameters
 
 <ParamField body="sections" type="string[]">
-  Which integrations to check. meta: Meta lead ads. `rebate_providers`: Formbay, GreenDeal, BridgeSelect. `grid_and_rec`: grid connection and REC tracking. payments: Stripe customer payments. phone: staff business numbers. `calendar_sync`: your incoming calendar feeds. amy: Amy's automatic lead contact. `lead_intake`: public lead form and Google Sheets copy. inventory: stock levels. setup: whether quoting or calling is locked by unfinished workspace setup, and why. `my_phone`: your own business line, plan and last 5 outbound calls, with the likely cause when you cannot call. Default: every section your role can see except inventory and `my_phone`.
+  What to check. meta: Meta lead ads. `rebate_providers`: Formbay, GreenDeal, BridgeSelect. `grid_and_rec`: grid connection and REC tracking. payments: Stripe customer payments. phone: staff business numbers. `calendar_sync`: your incoming calendars. amy: Amy's automatic lead contact. `lead_intake`: public lead form and Google Sheets copy. inventory: stock levels. setup: whether quoting or calling is locked, and why. `my_phone`: your own line and last 5 outbound calls. `lead_routing`: who gets new leads. `project_rebate_ready`: what one project still needs for a GreenDeal application. `how_to_connect`: the steps to connect one tool. Default: everything your role can see except inventory, `my_phone` and the last three. Up to 14 items.
+</ParamField>
+<ParamField body="provider" type="string">
+  `how_to_connect`: the tool to explain. `rebate_providers`: formbay, greendeal or bridgeselect, to also list the applications ArcSolar has from it. Values: `formbay`, `greendeal`, `bridgeselect`, `stripe`, `meta`, `microsoft365`, `xero`, `lead_marketplace`, `grid`.
+</ParamField>
+<ParamField body="project" type="string">
+  Project id or PRJ- reference. `project_rebate_ready` needs it; with `rebate_providers` and provider it marks the applications linked to that project. At most 100 characters.
+</ParamField>
+<ParamField body="query" type="string">
+  `rebate_providers` with provider: find applications by customer, address, NMI or reference. At most 100 characters.
 </ParamField>
 
-<NextGuide href="/developers/tools/team-and-support" title="Manage your team" />
+Also takes `limit` for [paging](/developers/mcp-server#page-through-a-list).
+
+<NextGuide href="/developers/tools/amy" title="Read and change Amy" />

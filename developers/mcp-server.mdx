@@ -86,7 +86,11 @@ Lists return 10 rows by default and 20 at most. When there's more, the result ha
 { "stage": "new", "limit": 20, "cursor": "THE_NEXT_CURSOR" }
 ```
 
-Stop when there's no `next_cursor`. Don't build or edit cursors yourself. [`export_catalogue_prices`](/developers/tools/catalogue#export_catalogue_prices) has larger pages of up to 200 rows.
+Stop when there's no `next_cursor`. A page can have fewer rows than `limit` and still have a `next_cursor`, so don't stop early.
+
+- **There's usually no `total`.** Most lists return one page without counting every match. To count leads, use [`find_leads`](/developers/tools/leads#find_leads) with `view: "count"`.
+- **Don't build or edit cursors yourself.** A cursor works only with the arguments that made it. A cursor that isn't valid is refused, and nothing is read. Start again without one.
+- **Some pages are bigger.** [`export_catalogue_prices`](/developers/tools/catalogue#export_catalogue_prices) has pages of up to 200 rows.
 
 ## Stay within the limit
 
@@ -104,8 +108,10 @@ Someone who belongs to several organisations can approve more than one for the s
 { "organisation": "sunrise-solar", "query": "Citizen" }
 ```
 
-- Without it, read-only tools use the default organisation.
-- Every tool that can make changes must be told the organisation, **even for its read actions**.
+- Without it, read tools use the default organisation.
+- Every change tool must be told the organisation. Without it, the call is refused with the list of slugs.
+- The `organisation` argument doesn't list the slugs. Get them from [`get_workspace_context`](/developers/tools/records#get_workspace_context), under `organisations`. An unknown slug is refused with the list.
+- `tools/list` shows every tool the person can use in any of the organisations. A tool that some of them can't use ends its description with "Available in:" and the organisations that can.
 - Each result says which organisation answered, such as `"organisation": { "name": "Sunrise Solar", "slug": "sunrise-solar" }`.
 - Resources and prompts always use the default organisation.
 

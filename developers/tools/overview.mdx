@@ -1,7 +1,7 @@
 ---
 title: "Tool reference"
 sidebarTitle: "All tools"
-description: "All 22 ArcSolar API tools, what each one does and which roles can use it."
+description: "All 42 ArcSolar API tools, what each one does and which roles can use it."
 icon: "wrench"
 keywords:
   - "tools"
@@ -26,6 +26,8 @@ Call a tool with `tools/call`, its name and its arguments. See [Requests and res
 }
 ```
 
+Each tool either reads or changes. A **Read** tool never changes anything. A **Change** tool needs a connection with read and write access, and [previews each change first](/developers/making-changes). Read the record with the read tool, then change it with the change tool.
+
 Having access to a tool doesn't mean a role can use every action in it. Each person only sees the records their role allows. [`get_workspace_context`](/developers/tools/records#get_workspace_context) tells you what the current person can do.
 
 <Info>
@@ -38,43 +40,52 @@ Having access to a tool doesn't mean a role can use every action in it. Each per
 | --- | --- | --- | --- |
 | [`get_workspace_context`](/developers/tools/records#get_workspace_context) | See who you are and what your role allows | Read | Every role |
 | [`search_records`](/developers/tools/records#search_records) | Find customers, quotes, projects, tasks, installers, products and staff | Read | Every role |
-| [`get_customer_360`](/developers/tools/records#get_customer_360) | Read everything about one customer | Read | Administrator, Operations, Sales manager, Sales, Finance |
+| [`get_customer_360`](/developers/tools/records#get_customer_360) | Read where one customer is up to | Read | Administrator, Operations, Sales manager, Sales, Finance |
+| [`get_customer_timeline`](/developers/tools/records#get_customer_timeline) | Read everything that happened with one customer, for any dates | Read | Administrator, Operations, Sales manager, Sales, Finance |
 
 ## Leads
 
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
-| [`upsert_lead`](/developers/tools/leads#upsert_lead) | Create, update, move and assign leads | Read and write | Administrator, Operations, Sales manager, Sales, Finance, External marketing |
-| [`import_leads`](/developers/tools/leads#import_leads) | Import up to 2,000 leads at once | Read and write | Administrator, Operations, Sales manager, Sales |
+| [`find_leads`](/developers/tools/leads#find_leads) | Find and count leads by any mix of filters | Read | Administrator, Operations, Sales manager, Sales, Finance, External marketing |
+| [`upsert_lead`](/developers/tools/leads#upsert_lead) | Create a lead or change one | Change | Administrator, Operations, Sales manager, Sales, Finance, External marketing |
+| [`update_leads_in_bulk`](/developers/tools/leads#update_leads_in_bulk) | Move or reassign up to 100 leads at once | Change | Administrator, Operations, Sales manager, Sales, Finance |
+| [`import_leads`](/developers/tools/leads#import_leads) | Import up to 2,000 leads at once | Change | Administrator, Operations, Sales manager, Sales |
 
 ## Tasks and calendar
 
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
-| [`manage_tasks_and_calendar`](/developers/tools/tasks-and-calendar#manage_tasks_and_calendar) | Manage tasks, appointments, availability and booking settings | Read and write | Administrator, Operations, Sales manager, Sales, Finance |
+| [`get_tasks_and_calendar`](/developers/tools/tasks-and-calendar#get_tasks_and_calendar) | See tasks, calendars, free times and booking settings | Read | Administrator, Operations, Sales manager, Sales, Finance |
+| [`manage_tasks_and_calendar`](/developers/tools/tasks-and-calendar#manage_tasks_and_calendar) | Change tasks, appointments, availability and booking settings | Change | Administrator, Operations, Sales manager, Sales, Finance |
 
 ## Quotes and payments
 
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
-| [`manage_quote`](/developers/tools/quotes#manage_quote) | Draft, price, send and revise quotes | Read and write | Administrator, Operations, Sales manager, Sales, Finance, External marketing |
+| [`get_quotes`](/developers/tools/quotes#get_quotes) | List, search and open quotes, and find out why one won't send | Read | Administrator, Operations, Sales manager, Sales, Finance, External marketing |
+| [`manage_quote`](/developers/tools/quotes#manage_quote) | Draft, price, send and revise quotes | Change | Administrator, Operations, Sales manager, Sales |
 | [`get_quote_delivery`](/developers/tools/quotes#get_quote_delivery) | Check whether a quote arrived and was opened | Read | Administrator, Operations, Sales manager, Sales, Finance |
 | [`get_payment_status`](/developers/tools/quotes#get_payment_status) | Check whether a deposit was paid | Read | Administrator, Operations, Sales manager, Sales, Finance |
 
-## Projects
+## Projects and stock
 
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
-| [`update_project_operations`](/developers/tools/projects#update_project_operations) | Manage projects, installers, bookings, rebates, grid applications and stock | Read and write | Administrator, Operations, Sales manager, Sales, Finance, Installer |
-| [`upload_job_attachment`](/developers/tools/projects#upload_job_attachment) | Add files and photos to a job | Read and write | Administrator, Operations, Sales manager, Sales, Finance, Installer |
+| [`get_projects`](/developers/tools/projects#get_projects) | See projects, their steps, files and equipment, installers and your own jobs | Read | Administrator, Operations, Sales manager, Sales, Finance, Installer |
+| [`update_project_operations`](/developers/tools/projects#update_project_operations) | Change projects, installers, bookings, rebates and grid applications | Change | Administrator, Operations |
+| [`update_installed_system`](/developers/tools/projects#update_installed_system) | Correct installed equipment and record warranties | Change | Administrator, Operations |
+| [`upload_job_attachment`](/developers/tools/projects#upload_job_attachment) | Add files and photos to a job | Change | Administrator, Operations, Sales manager, Sales, Finance, Installer |
+| [`get_stock_and_orders`](/developers/tools/projects#get_stock_and_orders) | See stock, purchase orders and suppliers | Read | Administrator, Operations, Finance |
+| [`manage_stock_and_orders`](/developers/tools/projects#manage_stock_and_orders) | Change stock, suppliers and purchase orders | Change | Administrator, Operations |
 
 ## Catalogue and pricing
 
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
 | [`search_product_catalogue`](/developers/tools/catalogue#search_product_catalogue) | Search your products and the approved equipment lists | Read | Administrator, Operations, Sales manager, Sales, Finance |
-| [`upsert_catalogue_pricing`](/developers/tools/catalogue#upsert_catalogue_pricing) | Create products and update prices in bulk | Read and write | Administrator, Operations |
-| [`archive_catalogue_items`](/developers/tools/catalogue#archive_catalogue_items) | Take products out of use | Read and write | Administrator, Operations |
+| [`upsert_catalogue_pricing`](/developers/tools/catalogue#upsert_catalogue_pricing) | Create products and update prices in bulk | Change | Administrator, Operations |
+| [`archive_catalogue_items`](/developers/tools/catalogue#archive_catalogue_items) | Take products out of use | Change | Administrator, Operations |
 | [`export_catalogue_prices`](/developers/tools/catalogue#export_catalogue_prices) | Export sell prices as JSON or CSV | Read | Administrator, Operations, Sales manager, Sales, Finance |
 
 ## Communications
@@ -88,15 +99,58 @@ Having access to a tool doesn't mean a role can use every action in it. Each per
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
 | [`get_reporting_summary`](/developers/tools/reporting#get_reporting_summary) | Read sales, call, job and finance figures | Read | Administrator, Operations, Sales manager, Sales, Finance, External marketing |
-| [`get_amy_status`](/developers/tools/reporting#get_amy_status) | See who Amy will call and how her calls went | Read | Administrator, Operations |
+| [`get_financial_report`](/developers/tools/reporting#get_financial_report) | Read company money figures for any dates | Read | Administrator, Operations, Finance |
 | [`get_integrations_health`](/developers/tools/reporting#get_integrations_health) | Check that your integrations are working | Read | Administrator, Operations, Sales manager, Sales, Finance, External marketing |
+
+## Amy
+
+| Tool | Use it to | Access | Roles |
+| --- | --- | --- | --- |
+| [`get_amy_status`](/developers/tools/amy#get_amy_status) | See who Amy will call and how her calls went | Read | Administrator, Operations |
+| [`get_amy_settings`](/developers/tools/amy#get_amy_settings) | Read how Amy is set up | Read | Administrator, Operations |
+| [`update_amy_settings`](/developers/tools/amy#update_amy_settings) | Change up to 10 of Amy's settings, or one question | Change | Administrator, Operations |
+| [`set_amy_contact`](/developers/tools/amy#set_amy_contact) | Turn Amy on or off, and choose who she contacts | Change | Administrator, Operations |
+
+## Automations
+
+| Tool | Use it to | Access | Roles |
+| --- | --- | --- | --- |
+| [`get_automations`](/developers/tools/automations#get_automations) | See automations, built-in ones, runs and versions | Read | Administrator, Operations |
+| [`edit_automation`](/developers/tools/automations#edit_automation) | Create or change an automation, or a built-in message | Change | Administrator, Operations |
+| [`set_automation_state`](/developers/tools/automations#set_automation_state) | Turn automations and built-in messages on or off | Change | Administrator, Operations |
+
+## Organisation settings
+
+| Tool | Use it to | Access | Roles |
+| --- | --- | --- | --- |
+| [`get_organisation_settings`](/developers/tools/settings#get_organisation_settings) | Read branding, brands, quoting, service areas and booking settings | Read | Administrator, Operations, Sales, Finance |
+| [`update_organisation_settings`](/developers/tools/settings#update_organisation_settings) | Change those settings | Change | Administrator, Operations, Sales, Finance |
+| [`update_message_wording`](/developers/tools/settings#update_message_wording) | Change the words of the standard quote texts | Change | Administrator, Operations |
 
 ## Team and support
 
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
-| [`manage_team`](/developers/tools/team-and-support#manage_team) | List, invite, suspend and remove team members | Read and write | Administrator, Operations, Finance |
+| [`get_team`](/developers/tools/team-and-support#get_team) | See members, invitations and business phone numbers | Read | Administrator, Operations, Finance |
+| [`manage_team`](/developers/tools/team-and-support#manage_team) | Invite, suspend and remove team members | Change | Administrator, Operations |
 | [`get_arcsolar_help`](/developers/tools/team-and-support#get_arcsolar_help) | Search these docs and the in-app guides | Read | Every role |
-| [`report_issue_to_argonix`](/developers/tools/team-and-support#report_issue_to_argonix) | Send a support ticket | Read and write | Every role |
+| [`report_issue_to_argonix`](/developers/tools/team-and-support#report_issue_to_argonix) | Send a support ticket | Change | Every role |
+
+## Rules every tool follows
+
+- **Unknown and unused fields are refused.** A field the tool doesn't know, or one the chosen `action`, `view`, `mode` or `section` doesn't read, is refused by name. Nothing is read or changed. See [Errors](/developers/errors#3-tool-error).
+- **Lists come one page at a time.** Most lists return a page and a `next_cursor`, without a `total`. To count leads, use [`find_leads`](/developers/tools/leads#find_leads) with `view: "count"`. See [Page through a list](/developers/mcp-server#page-through-a-list).
+- **Nothing is saved until a result says so.** A change answers `preview`, `saved`, `unchanged` or `needs_review`, or an error that says it wasn't saved. See [Make changes](/developers/making-changes).
+
+## What no tool does
+
+- Send a free-form text or email to a customer
+- Charge, refund, credit or collect money, including payment links
+- Change a member's role, or buy or release phone numbers
+- Show credentials, automation signing secrets or webhook addresses
+- Finish Amy's first set-up
+- Permanently delete records, or set up billing
+
+Do these in ArcSolar itself.
 
 <NextGuide href="/developers/tools/records" title="Find and read records" />
