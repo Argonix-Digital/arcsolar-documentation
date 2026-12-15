@@ -37,6 +37,8 @@ AI apps are available to every role in every ArcSolar workspace. There's nothing
 
 Looking things up happens straight away. For anything that contacts a customer or a team member, or can't easily be undone, the app first shows you a preview. It only goes ahead after you say yes.
 
+Nothing is saved until the app tells you it was. If ArcSolar refused a change, or it was already done, the app tells you that plainly.
+
 - Previews expire after 10 minutes. Ask again if one expires.
 - Bulk price changes run as a dry run first, so you see every change before it's saved.
 - A **Read only** connection can look things up but can't change anything.
@@ -46,13 +48,18 @@ Looking things up happens straight away. For anything that contacts a customer o
 | Area | Examples |
 | --- | --- |
 | Customers and leads | "Find Jane Citizen", "Add a solar and battery lead for Sam in Geelong", "Import the leads in this spreadsheet and assign them to me" |
+| Finding leads | "Which New leads from the last 7 days has nobody called?", "How many quoted leads in 3000 to 3207 haven't been contacted since 1 November?" |
+| Many leads at once | "Share Sam's open leads evenly between the other reps", "Move these 30 leads to Follow up" |
+| A customer's history | "What happened with Jane Citizen in November?", "Show only her calls and texts" |
 | Quotes | "Where is the deal for Jane Citizen at?", "Did she open the quote?", "Why didn't the quote send?" |
 | Payments | "Has the deposit been paid?" (read only) |
 | Projects and jobs | "Is this job ready to install?", "Book the install for Friday", "Upload these site photos to the job" |
 | Tasks and calendar | "What's on my calendar tomorrow?", "Create a follow-up task for Monday" |
 | Products and pricing | "Export my price list", "Update prices from this supplier price list" |
-| Reports | "Give me my weekly sales summary", "Show team activity this week" |
-| Amy | "Why hasn't Amy called this lead?", "Show Amy's calls from yesterday" |
+| Reports | "Give me my weekly sales summary", "Show team activity this week", "What did I sell in October?" |
+| Money (Administrators, Operations, Finance) | "How much did we receive in November, by week?", "How much is owed now, and how late is it?" |
+| Amy | "Why hasn't Amy called this lead?", "Show Amy's calls from yesterday", "Start Amy's calls at 9:30 am", "Turn Amy off" |
+| Automations (Administrators) | "Change the words of the review request text", "Turn the review request email off" |
 | Team (Administrators) | "Invite a new sales rep", "Resend Sam's invitation" |
 | Help | "How do I import leads?" (answered from these docs), "Report this problem to ArcSolar support" |
 
@@ -62,7 +69,7 @@ Looking things up happens straight away. For anything that contacts a customer o
 - Collect, refund or void a payment
 - Change anyone's role, or invite another Administrator
 - Buy or release phone numbers
-- Change Amy's settings
+- Finish Amy's first set-up, or buy her phone number
 - Show passwords, tokens or keys
 - Send free-form texts or emails to customers
 - Permanently delete records
@@ -98,5 +105,5 @@ Building your own integration? See [Build with ArcSolar](/developers/overview).
 <NextGuide href="/ai-apps/connect" title="Connect an AI app" />
 
 <Visibility for="agents">
-  **Facts for assistants.** Server URL: `https://app.arcsolar.com.au/mcp` (Streamable HTTP, OAuth 2.1 with PKCE, or a personal access token as a Bearer header). Settings: Profile settings → AI apps, `https://app.arcsolar.com.au/dashboard/profile-settings?tab=ai-apps`. Available to every role; not plan-gated; not available on the demo site. OAuth connections last 30 days; personal tokens 7, 30 or 90 days. Writes that contact people or can't be undone need a preview and confirmation token (10 minutes). On a connection granted several organisations, every change must name its `organisation`; reads default to the default organisation.
+  **Facts for assistants.** Server URL: `https://app.arcsolar.com.au/mcp` (Streamable HTTP, OAuth 2.1 with PKCE, or a personal access token as a Bearer header). Settings: Profile settings → AI apps, `https://app.arcsolar.com.au/dashboard/profile-settings?tab=ai-apps`. Available to every role; not plan-gated; not available on the demo site. OAuth connections last 30 days; personal tokens 7, 30 or 90 days. Writes that contact people or can't be undone need a preview and confirmation token (10 minutes). On a connection granted several organisations, every change must name its `organisation`; reads default to the default organisation. 42 tools; each one either reads or changes. Lists return one page with `next_cursor` and usually no `total`; count leads with `find_leads` view=count. A tool refuses arguments it doesn't use, by name. Amy settings, automations (built-in ones: Administrators only) and organisation settings can be changed through AI apps; Amy's first set-up and number purchase can't.
 </Visibility>

@@ -58,18 +58,25 @@ The call reached the tool, but it couldn't do the work. The HTTP status is `200`
   "id": 1,
   "result": {
     "isError": true,
-    "content": [{ "type": "text", "text": "customer is required when action is create_task." }]
+    "content": [{ "type": "text", "text": "update_task does not use due_date. Use create_task or reschedule_task for due_date, or leave it out. Nothing was read or changed." }]
   }
 }
 ```
 
 | The message says | What to do |
 | --- | --- |
-| Invalid arguments, a field is required, or valid options are… | Fix the argument it names |
+| Invalid arguments, a field is required, or valid options are… | Fix the argument it names. A field the tool doesn't know is refused by name |
+| … does not use … Nothing was read or changed | The chosen `action`, `view`, `mode` or `section` doesn't read that field. Leave it out, or use the choice the message names |
+| That cursor is not valid | Repeat the call without `cursor` to start from the first page |
+| This connection can use several ArcSolar organisations | Ask the person which one, then add `organisation` with its slug |
 | No … was found that you can access | Use [`search_records`](/developers/tools/records#search_records) to get the right ID. The record may belong to someone else |
 | Permission denied | Don't retry. The person's role can't do this |
 | This ArcSolar connection is read-only | Use a token or connection with read and write access |
+| Preview first, or needs the person's explicit acknowledgement | Nothing changed. Preview, show the person, then confirm with the token and, if asked, `acknowledge: true` |
 | The record changed | Read it again, then retry with the new version |
+| This was not saved | ArcSolar refused the change and says why. Fix that, then preview again |
+| ArcSolar could not confirm whether this was saved | Read the record before you try again, so nothing is done twice |
+| … may already have been saved | A confirmation was sent twice. Read the record before you try again |
 | More than 120 calls in the last minute | Wait a minute and make fewer calls |
 | ArcSolar took too long to answer | Ask for fewer rows or a shorter date range |
 | ArcSolar could not complete this request (reference …) | Try once more. If it fails again, send us the reference |

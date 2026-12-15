@@ -1,0 +1,279 @@
+---
+title: "Organisation settings"
+sidebarTitle: "Organisation settings"
+description: "Reference for get_organisation_settings, update_organisation_settings and update_message_wording."
+icon: "sliders"
+keywords:
+  - "get_organisation_settings"
+  - "update_organisation_settings"
+  - "update_message_wording"
+  - "settings API"
+  - "selling brands"
+  - "quote texts"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+## get_organisation_settings
+
+**Read** · Administrator, Operations, Sales, Finance
+
+Reads the organisation's settings, one section at a time. Each section says who may change it and gives the `version` to pass back when you change it.
+
+| `section` | What it has |
+| --- | --- |
+| `summary` | The sections you can read. This is the default |
+| `branding` | Business name, website, colours and logos |
+| `selling_brands` | The brands you sell under |
+| `brand_readiness` | What one brand still needs before it can sell. Needs `brand_id` |
+| `member_brands` | Which brands one person may sell. Needs `member_id` |
+| `quoting` | Certificate prices, finance, deposits and service prices |
+| `message_wording` | The standard quote texts |
+| `project_timeline` | Days from a sale to its installation |
+| `project_delivery` | The contract step on projects |
+| `service_areas` | States and postcodes you service |
+| `quote_view_alerts` | Alerts to the sales representative when a customer opens a quote |
+| `booking` | One person's appointment lengths and gaps. Default you |
+| `my_booking` | Your own weekly hours and appointment gaps |
+
+Each section needs the same permission as its page in ArcSolar. The `booking` section is only for roles that book appointments: Administrator, Operations and Sales.
+
+### Parameters
+
+<ParamField body="section" type="string">
+  summary lists the sections you can read. Values: `summary`, `branding`, `selling_brands`, `brand_readiness`, `member_brands`, `quoting`, `message_wording`, `project_timeline`, `project_delivery`, `service_areas`, `quote_view_alerts`, `booking`, `my_booking`. Default `summary`.
+</ParamField>
+<ParamField body="brand_id" type="uuid">
+  `brand_readiness`: from section=`selling_brands`.
+</ParamField>
+<ParamField body="member_id" type="uuid">
+  `member_brands`, booking: the person, from `get_team`. booking without it is your own.
+</ParamField>
+
+## update_organisation_settings
+
+**Change** · Administrator, Operations, Sales, Finance
+
+Changes the same settings, except the quote texts. Give only what should change, with the `expected_version` you read. Every change is [previewed first](/developers/making-changes).
+
+| Action | What it changes |
+| --- | --- |
+| `update_branding` | Business name, website, colours and logos |
+| `create_brand`, `rename_brand`, `set_brand_status` | A selling brand |
+| `set_multi_brand` | Whether you sell under more than one brand |
+| `update_member_brands` | Which brands one person may sell |
+| `update_quoting_prices`, `update_quoting_finance`, `save_service_price` | Quoting prices, finance and deposit options, and service prices. Saved as a draft |
+| `publish_quoting` | Makes the quoting draft live, now or from `effective_from` |
+| `set_project_lead_time` | Days from a sale to its installation |
+| `set_contract_step` | Turns the contract step on projects on or off |
+| `update_service_areas` | States and postcodes you service |
+| `set_quote_view_alerts` | Alerts when a customer opens a quote |
+| `set_my_booking_gaps` | Gaps around your own appointments |
+
+Each action needs the same permission as its page in ArcSolar. Weekly hours are changed with [`manage_tasks_and_calendar`](/developers/tools/tasks-and-calendar#manage_tasks_and_calendar) or in ArcSolar.
+
+### Parameters
+
+<Accordion title="All parameters (19)">
+  <ParamField body="action" type="string" required>
+    What to change. Values: `update_branding`, `create_brand`, `rename_brand`, `set_brand_status`, `set_multi_brand`, `update_member_brands`, `update_quoting_prices`, `update_quoting_finance`, `save_service_price`, `publish_quoting`, `set_project_lead_time`, `set_contract_step`, `update_service_areas`, `set_quote_view_alerts`, `set_my_booking_gaps`.
+  </ParamField>
+  <ParamField body="expected_version" type="integer">
+    The version from `get_organisation_settings`. Needed for everything except `create_brand`.
+  </ParamField>
+  <ParamField body="reason" type="string">
+    Shown on the preview. At most 1,000 characters.
+  </ParamField>
+  <ParamField body="branding" type="object">
+    `update_branding`: only what changes.
+    <Expandable title="fields">
+      <ParamField body="business_name" type="string or null" />
+      <ParamField body="messages_name" type="string or null">
+        The name used in texts and emails.
+      </ParamField>
+      <ParamField body="website" type="string or null" />
+      <ParamField body="primary_colour" type="string" />
+      <ParamField body="secondary_colour" type="string" />
+      <ParamField body="tertiary_colour" type="string" />
+      <ParamField body="main_logo" type="string">
+        Values: `light`, `dark`.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="brand_id" type="uuid">
+    `rename_brand`, `set_brand_status`.
+  </ParamField>
+  <ParamField body="name" type="string">
+    `create_brand`, `rename_brand`. At most 160 characters.
+  </ParamField>
+  <ParamField body="brand_status" type="string">
+    `set_brand_status`. Values: `draft`, `active`, `archived`.
+  </ParamField>
+  <ParamField body="enabled" type="boolean">
+    `set_multi_brand`, `set_contract_step`, `set_quote_view_alerts`.
+  </ParamField>
+  <ParamField body="member_id" type="uuid">
+    `update_member_brands`: the person, from `get_team`.
+  </ParamField>
+  <ParamField body="add_brand_ids" type="uuid[]">
+    Up to 100 items.
+  </ParamField>
+  <ParamField body="remove_brand_ids" type="uuid[]">
+    Up to 100 items.
+  </ParamField>
+  <ParamField body="prices" type="object">
+    `update_quoting_prices`: dollars, only what changes.
+    <Expandable title="fields">
+      <ParamField body="price_basis" type="string">
+        Values: `before_incentives`, `after_federal_stcs`.
+      </ParamField>
+      <ParamField body="stc_price" type="number" />
+      <ParamField body="hot_water_stc_price" type="number" />
+      <ParamField body="veec_price" type="number" />
+      <ParamField body="valid_days" type="integer" />
+      <ParamField body="install_weeks" type="integer" />
+      <ParamField body="detailed_materials_required" type="string">
+        Values: `optional`, `quote`, `handover`.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="finance" type="object">
+    `update_quoting_finance`: dollars, only what changes.
+    <Expandable title="fields">
+      <ParamField body="finance_enabled" type="boolean" />
+      <ParamField body="provider_name" type="string">
+        At most 120 characters.
+      </ParamField>
+      <ParamField body="interest_rate" type="number">
+        Percent a year.
+      </ParamField>
+      <ParamField body="setup_fee" type="number" />
+      <ParamField body="setup_fee_paid" type="string">
+        Values: `financed`, `upfront`.
+      </ParamField>
+      <ParamField body="monthly_fee" type="number" />
+      <ParamField body="minimum" type="number" />
+      <ParamField body="maximum" type="number" />
+      <ParamField body="terms_months" type="integer[]">
+        The whole list. Up to 10 items.
+      </ParamField>
+      <ParamField body="default_term_months" type="integer" />
+      <ParamField body="merchant_fee_percent" type="number" />
+      <ParamField body="merchant_fee" type="number" />
+      <ParamField body="pay_direct_enabled" type="boolean" />
+      <ParamField body="deposit" type="object" />
+    </Expandable>
+  </ParamField>
+  <ParamField body="service_price" type="object">
+    `save_service_price`: one service, only what changes.
+    <Expandable title="fields">
+      <ParamField body="catalogue_key" type="string" required>
+        Which service. From section=quoting. At most 160 characters.
+      </ParamField>
+      <ParamField body="name" type="string">
+        At most 160 characters.
+      </ParamField>
+      <ParamField body="enabled" type="boolean" />
+      <ParamField body="price" type="number or null">
+        null uses the catalogue price.
+      </ParamField>
+      <ParamField body="applies_when" type="string">
+        Values: `indoor_battery`, `cable_single_phase`, `cable_three_phase`, `additional_storey`, `panel_removal`, `selected`.
+      </ParamField>
+      <ParamField body="included_quantity" type="number">
+        How much is included before it is charged.
+      </ParamField>
+      <ParamField body="states" type="string[]">
+        Empty means everywhere. Values: `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`. Up to 8 items.
+      </ParamField>
+      <ParamField body="areas" type="string[]">
+        Values: `metro`, `regional`. Up to 2 items.
+      </ParamField>
+      <ParamField body="quote_type" type="string">
+        Values: `battery`, `solar`, `both`.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="effective_from" type="datetime">
+    `publish_quoting`: when it starts. Leave out to start when it is confirmed.
+  </ParamField>
+  <ParamField body="lead_days" type="integer" />
+  <ParamField body="areas" type="object">
+    `update_service_areas`.
+    <Expandable title="fields">
+      <ParamField body="add_states" type="string[]">
+        Values: `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`. Up to 8 items.
+      </ParamField>
+      <ParamField body="remove_states" type="string[]">
+        Values: `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`. Up to 8 items.
+      </ParamField>
+      <ParamField body="add_postcodes" type="string[]">
+        Up to 500 items.
+      </ParamField>
+      <ParamField body="remove_postcodes" type="string[]">
+        Up to 500 items.
+      </ParamField>
+    </Expandable>
+  </ParamField>
+  <ParamField body="alert_days" type="object">
+    `set_quote_view_alerts`: days after the quote was sent.
+    <Expandable title="fields">
+      <ParamField body="from" type="integer" />
+      <ParamField body="to" type="integer" />
+    </Expandable>
+  </ParamField>
+  <ParamField body="booking_gap" type="object">
+    `set_my_booking_gaps`: your own appointments.
+    <Expandable title="fields">
+      <ParamField body="channel" type="string" required>
+        Values: `onsite`, `phone`, `video`.
+      </ParamField>
+      <ParamField body="before_minutes" type="integer" required />
+      <ParamField body="after_minutes" type="integer" required />
+    </Expandable>
+  </ParamField>
+</Accordion>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## update_message_wording
+
+**Change** · Administrator, Operations
+
+Changes the words, timing or on/off of one standard quote text. It never sends a message. The preview shows the old and new words with sample details.
+
+| `message` | When it's sent |
+| --- | --- |
+| `quote_sent` | As soon as a quote is sent |
+| `quote_not_opened` | Days after a quote is sent, if it hasn't been opened |
+| `quote_opened_not_accepted` | Days after a quote is opened, if it hasn't been accepted |
+| `quote_last_follow_up` | Days after a quote is sent, as the last reminder |
+| `quote_accepted` | As soon as a quote is accepted |
+| `quote_extra_follow_up` | Your own extra follow-ups. Needs `extra_id` |
+
+ArcSolar saves the change wherever your organisation's quote texts are sent from. For other built-in messages, such as reviews, appointments, deal updates, the welcome text and missed call texts, use [`edit_automation`](/developers/tools/automations#edit_automation) with `action: "edit_builtin"`.
+
+### Parameters
+
+<ParamField body="message" type="string" required>
+  `quote_sent`: as soon as a quote is sent. `quote_not_opened`: days after a quote is sent, if it has not been opened. `quote_opened_not_accepted`: days after a quote is opened, if it has not been accepted. `quote_last_follow_up`: days after a quote is sent, as the last reminder. `quote_accepted`: as soon as a quote is accepted. `quote_extra_follow_up`: days after a quote is sent.
+</ParamField>
+<ParamField body="extra_id" type="string">
+  `quote_extra_follow_up`: which one, from `get_organisation_settings` section=`message_wording`.
+</ParamField>
+<ParamField body="text" type="string">
+  The whole new text. Details it can fill in: \{`first_name`\}, \{`rep_first_name`\}, \{`business_name`\}, \{`quote_reference`\}, \{`quote_link`\}. At most 1,600 characters.
+</ParamField>
+<ParamField body="enabled" type="boolean">
+  Turn this text on or off.
+</ParamField>
+<ParamField body="days_after" type="integer">
+  Not for `quote_sent` or `quote_accepted`.
+</ParamField>
+<ParamField body="expected_version" type="integer">
+  Needed. The text's version from `get_organisation_settings` section=`message_wording`.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+<NextGuide href="/developers/tools/team-and-support" title="Manage your team" />

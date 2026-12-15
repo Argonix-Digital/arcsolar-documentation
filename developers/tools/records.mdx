@@ -1,12 +1,13 @@
 ---
 title: "Find and read records"
 sidebarTitle: "Records"
-description: "Reference for get_workspace_context, search_records and get_customer_360."
+description: "Reference for get_workspace_context, search_records, get_customer_360 and get_customer_timeline."
 icon: "search"
 keywords:
   - "get_workspace_context"
   - "search_records"
   - "get_customer_360"
+  - "get_customer_timeline"
   - "customer API"
 ---
 
@@ -18,6 +19,8 @@ import { NextGuide } from "/snippets/docs-visuals.jsx";
 
 Returns the person, their role, the organisation and its time zone, and what they can and can't do. Call it first.
 
+On a connection with several organisations, `organisations` lists every slug the connection can use. Tool descriptions don't repeat this list.
+
 ### Parameters
 
 No parameters.
@@ -26,7 +29,7 @@ No parameters.
 
 ```json
 {
-  "organisation": { "name": "Sunrise Solar", "time_zone": "Australia/Melbourne" },
+  "organisation": { "name": "Sunrise Solar", "slug": "sunrise-solar", "time_zone": "Australia/Melbourne" },
   "you": { "name": "Sam Wilson", "email": "sam@example.com" },
   "role": "Operations",
   "access": "read_and_write",
@@ -43,7 +46,7 @@ No parameters.
 
 Finds records and returns the IDs other tools need. It searches customers, quotes and projects unless you set `kinds`.
 
-- Send a `query`, or list customers by `owner` or `stage` without one.
+- Send a `query`, or list customers by `owner` or `stage` without one. For any other filter, dates, counts or IDs for a bulk change, use [`find_leads`](/developers/tools/leads#find_leads).
 - Matching looks for the text anywhere in a field. If nothing is found, try fewer letters or another field.
 - Sales representatives find customers assigned to them and unassigned customers. Installers find their own jobs.
 
@@ -53,13 +56,13 @@ Finds records and returns the IDs other tools need. It searches customers, quote
   What to look for, 2–120 characters: a name, email, phone number (any format, e.g. 0412 345 678 or +61412345678), street address or suburb, or a reference such as CUS-1042, EST-2051, PRJ-311, TSK-88 or JOB-120. Required unless owner or stage is given; without it, owner and stage list every matching customer with a total.
 </ParamField>
 <ParamField body="owner" type="string">
-  Customers only: me, unassigned, or an owner member id from `upsert_lead` action=`list_options` (e.g. a departed representative's leads). Sales representatives may use only me or unassigned.
+  Customers only: me, unassigned, or an owner member id from `find_leads` view=options (e.g. a departed representative's leads). Sales representatives may use only me or unassigned.
 </ParamField>
 <ParamField body="stage" type="string">
-  Customers only: a pipeline stage id, key or name from `upsert_lead` action=`list_options` (e.g. new, quoted, follow up). Exact stage match, applied by the directory itself.
+  Customers only: a pipeline stage id, key or name from `find_leads` view=options (e.g. new, quoted, follow up). Exact stage match, applied by the directory itself.
 </ParamField>
 <ParamField body="kinds" type="string[]">
-  Record kinds to search. Default: customer, quote and project (whichever your role may open). customer = leads and customers; quote = issued quotes; task = open tasks (title match); installer, product and staff need their own page access. Ignored for Installers, who only ever search their own assigned jobs.
+  Record kinds to search. Default: customer, quote and project (whichever your role may open). customer = leads and customers; quote = issued quotes; task = open tasks (title match); installer, product and staff need their own page access. Ignored for technicians, who only ever search their own assigned jobs. Up to 7 items.
 </ParamField>
 <ParamField body="status" type="string">
   Optional status filter. Customers: lifecycle (lead, opportunity, deal, job, customer), a pipeline stage name or key (e.g. new, quoted, follow up, won, lost) or a deposit status (paid, awaiting payment). Quotes: accepted, sent, viewed, lost, a deposit status, or archived. Tasks: todo, in progress, waiting, overdue, today, upcoming, completed, archived. Jobs: scheduled, in progress, completed. Not applied to projects, installers, products or staff.
@@ -108,7 +111,7 @@ Use `include` to ask for only the sections you need. Payment amounts and message
   The customer: its id (uuid) or reference (CUS-…), from `search_records`.
 </ParamField>
 <ParamField body="include" type="string[]">
-  Sections to return; default all your role may read. profile = identity, contact, owner, stage; deal = won/lost/open; quotes = latest quotes; payments = deposit and later payments; projects = projects, jobs, installation and rebates; tasks = open tasks; appointments = upcoming bookings and installs; comms = recent calls, messages and notes.
+  Sections to return; default all your role may read. profile = identity, contact, owner, stage; deal = won/lost/open; quotes = latest quotes; payments = deposit and later payments; projects = projects, jobs, installation and rebates; tasks = open tasks; appointments = upcoming bookings and installs; comms = recent calls, messages and notes. Up to 8 items.
 </ParamField>
 <ParamField body="comms_limit" type="integer">
   How many recent activity items the comms section returns, newest first. 1–20, default 8.
@@ -147,6 +150,65 @@ Use `include` to ask for only the sections you need. Payment amounts and message
       }
     ]
   }
+}
+```
+
+## get_customer_timeline
+
+**Read** · Administrator, Operations, Sales manager, Sales, Finance
+
+Returns everything that happened with one customer, newest first: calls, texts, emails, notes, stage changes, quotes, payments, meetings, tasks and project updates.
+
+- Give `from` and `to` to look at any dates, up to 366 days apart. Give `types` to keep only some kinds of event.
+- Each event's text is under `customer_content`, cut at 300 characters. For the words of a call or message, use [`get_comms_history`](/developers/tools/communications#get_comms_history).
+- One call looks back a limited way. If it stops early, the result has `searched_back_to` and a `next_cursor`. Call again with the cursor to look further.
+- Sales representatives can open only their own and unassigned customers.
+
+### Parameters
+
+<ParamField body="customer" type="string" required>
+  Customer id or CUS- reference.
+</ParamField>
+<ParamField body="from" type="string">
+  First day, YYYY-MM-DD, in the organisation's time zone.
+</ParamField>
+<ParamField body="to" type="string">
+  Last day, included.
+</ParamField>
+<ParamField body="types" type="string[]">
+  Leave out for everything. other = tasks, project updates and system events. Values: `calls`, `texts`, `emails`, `notes`, `stage_changes`, `quotes`, `payments`, `meetings`, `other`. Up to 9 items.
+</ParamField>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+### Example
+
+Calls and texts in November:
+
+```json
+{ "customer": "CUS-001042", "from": "2026-11-01", "to": "2026-11-30", "types": ["calls", "texts"] }
+```
+
+```json
+{
+  "customer": {
+    "id": "3f0c1b52-7a44-4c19-9a55-2c8d6f0e1a11",
+    "reference": "CUS-001042",
+    "link": "https://app.arcsolar.com.au/dashboard/customers/CUS-001042"
+  },
+  "events": [
+    {
+      "at": "2026-11-21T10:04+11:00",
+      "type": "calls",
+      "direction": "outbound",
+      "title": "Call",
+      "by": "Sam Wilson",
+      "minutes": 4.5,
+      "call_id": "9d2f6a10-4c3e-4b8a-8f2d-1e7c5a9b3d40",
+      "customer_content": "Discussed the battery quote. Will call back next week."
+    }
+  ],
+  "next_cursor": "…"
 }
 ```
 

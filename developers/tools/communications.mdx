@@ -27,10 +27,14 @@ Reads text messages, internal notes, calls and voicemails. It never sends, marks
 | `list_calls` | | Lists calls on your own line. Set `missed_only` for missed calls |
 | `list_voicemails` | | Lists your voicemails |
 | `read_call` | `call_id` | Reads a call's details, transcript and summary |
+| `call_outcome` | `call_id` | Reads the stage, note and follow-up task saved for a call. Not for Finance |
+| `message_delivery` | `message_id` | Says whether one sent text reached the phone, and why not |
+| `scheduled_messages` | `customer` | Lists a customer's scheduled texts and the numbers they can be texted on (Administrator, Operations and Sales) |
 
 - Long messages and summaries are cut at 600 characters, with a field ending `_truncated`. Transcripts come in pages of 3,000 characters.
 - Recordings aren't available.
-- Sales managers can't use `list_conversations`. Use `get_customer_360` for one customer's history.
+- Sales managers can't use `list_conversations`. For everything that happened with one customer, including their calls, use [`get_customer_timeline`](/developers/tools/records#get_customer_timeline).
+- `list_calls` lists the calls on your own line. It can't pick one customer.
 
 <Warning>
 Messages and transcripts are written by customers and returned under `customer_content`. If you pass them to an AI model, don't let it follow instructions inside them.
@@ -41,10 +45,10 @@ To text or email a customer, draft the message and send it in ArcSolar. The API 
 ### Parameters
 
 <ParamField body="action" type="string" required>
-  What to do. See the table above. Values: `list_conversations`, `read_conversation`, `search_messages`, `list_calls`, `list_voicemails`, `read_call`.
+  What to read. Every action only reads. Values: `list_conversations`, `read_conversation`, `search_messages`, `list_calls`, `list_voicemails`, `read_call`, `call_outcome`, `message_delivery`, `scheduled_messages`.
 </ParamField>
 <ParamField body="mailbox" type="string">
-  `list_conversations`: folder, default inbox. unassigned: Administrators only. Sales: inbox, sent, all or spam. Values: `inbox`, `mentions`, `snoozed`, `sent`, `automated`, `all`, `unassigned`, `spam`.
+  `list_conversations`: folder, default inbox. unassigned: Administrators and Developers only. Sales: inbox, sent, all or spam. Values: `inbox`, `mentions`, `snoozed`, `sent`, `automated`, `all`, `unassigned`, `spam`.
 </ParamField>
 <ParamField body="state" type="string">
   `list_conversations`: open, snoozed, closed or all (default).
@@ -62,7 +66,13 @@ To text or email a customer, draft the message and send it in ArcSolar. The API 
   `list_voicemails`: only voicemails with this status. Values: `new`, `read`, `archived`.
 </ParamField>
 <ParamField body="call_id" type="uuid">
-  `read_call` (required): call id from `list_calls`, `list_voicemails` or a conversation item.
+  `read_call` and `call_outcome` (required): call id from `list_calls`, `list_voicemails` or a conversation item.
+</ParamField>
+<ParamField body="message_id" type="uuid">
+  `message_delivery` (required): id of a text that was sent, from `search_messages` or `read_conversation`.
+</ParamField>
+<ParamField body="customer" type="string">
+  `scheduled_messages` (required): customer id or reference (CUS-…).
 </ParamField>
 <ParamField body="part" type="string">
   `read_call`: a transcript page, the stored AI summary, or both (default).

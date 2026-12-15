@@ -1,0 +1,198 @@
+---
+title: "Amy"
+sidebarTitle: "Amy"
+description: "Reference for get_amy_status, get_amy_settings, update_amy_settings and set_amy_contact."
+icon: "phone"
+keywords:
+  - "get_amy_status"
+  - "get_amy_settings"
+  - "update_amy_settings"
+  - "set_amy_contact"
+  - "Amy"
+  - "AI appointment setter"
+  - "cold list"
+---
+
+import { NextGuide } from "/snippets/docs-visuals.jsx";
+
+Amy is ArcSolar's AI appointment setter. These tools use the same permission as the Amy page in ArcSolar. Her first set-up, buying her number, billing and staff test calls stay on the Amy page.
+
+## get_amy_status
+
+**Read** · Administrator, Operations
+
+Shows what Amy is doing. It changes nothing.
+
+| Action | What it does |
+| --- | --- |
+| `queue` | Shows each lead's state, why, and when Amy will next contact them, with how many leads are in each of her lists |
+| `calls` | Lists Amy's calls with the outcome, length and summary. Recording links last 15 minutes |
+
+- `outcome: "booked"` finds calls that booked an appointment.
+- `calls` gives a `total` only when every call in the dates was read. If the dates go back further than one request can read, the result says so instead of reporting none.
+
+### Parameters
+
+<ParamField body="action" type="string" required>
+  queue: who Amy will call, when, and why not. calls: Amy's call report with recording links.
+</ParamField>
+<ParamField body="lead" type="string">
+  Optional customer id or reference (CUS-…) from `search_records`, or an Amy lead id from an earlier result.
+</ParamField>
+<ParamField body="state" type="string">
+  queue only: one lead state. Values: `queued`, `calling_now`, `waiting_next_attempt`, `outside_calling_hours`, `booked`, `with_sales_rep`, `max_attempts_reached`, `stopped`.
+</ParamField>
+<ParamField body="outcome" type="string">
+  calls only: one outcome. booked: the call booked an appointment. Values: `booked`, `follow_up_agreed`, `busy`, `not_interested`, `no_conversation`, `renting`, `boarding`, `dead_number`, `other`.
+</ParamField>
+<ParamField body="min_duration_seconds" type="integer">
+  calls only: only calls at least this many seconds long.
+</ParamField>
+<ParamField body="since" type="datetime">
+  calls only: ISO 8601 start (inclusive).
+</ParamField>
+<ParamField body="until" type="datetime">
+  calls only: ISO 8601 end (exclusive).
+</ParamField>
+
+Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-list).
+
+## get_amy_settings
+
+**Read** · Administrator, Operations
+
+Reads how Amy is set up, one section at a time. Each setting has its name, its current value and what it accepts. Use those names in [`update_amy_settings`](#update_amy_settings).
+
+The result has one `version` for all of Amy's settings. Pass it back as `expected_version` when you change something, so a change made by someone else in the meantime isn't overwritten.
+
+Start with `section: "overview"`, which lists what each section holds.
+
+### Parameters
+
+<ParamField body="section" type="string">
+  Which settings to read. overview lists what each section holds. Values: `overview`, `calls`, `questions`, `hours`, `follow_up`, `call_texts`, `callbacks`, `cold_calling`, `who_she_contacts`, `texting`, `appointment_confirmation`, `appointment_lengths`, `cold_list_stages`. Default `overview`.
+</ParamField>
+
+## update_amy_settings
+
+**Change** · Administrator, Operations
+
+Changes up to 10 of Amy's settings by name, or one question she asks. Only what you name changes. Every change is [previewed first](/developers/making-changes).
+
+- Send `changes` or `question`, not both.
+- A list setting, such as `day_hours`, replaces the whole list. Include what should stay.
+- The preview shows each setting before and after, the exact words Amy will say or send, and how many people a wider change reaches.
+- Reaching more people needs the person's agreement: more attempts, shorter gaps, higher limits, a text that wasn't sent before, longer calling hours, or putting callers through to another number. Show the `acknowledgement` and send `acknowledge: true` only after they agree. Limiting Amy never needs it.
+- Appointment lengths (`phone_length`, `site_visit_length`, `gap`) go in a change of their own and also need permission to change calendars.
+- The result says whether Amy's calls are ready or still updating. If they didn't take the change, use `set_amy_contact` with `action: "update_calls"`.
+
+To turn Amy on or off, or change who she contacts, use [`set_amy_contact`](#set_amy_contact).
+
+### Parameters
+
+<ParamField body="changes" type="object[]">
+  Settings to change, each by name. Not together with question. Up to 10 items.
+  <Expandable title="fields">
+    <ParamField body="setting" type="string" required>
+      Values: `business_name`, `assistant_name`, `conversation_style`, `tone_notes`, `about_business`, `site_visits`, `phone_consultations`, `preferred_appointment`, `rep_selection`, `administrator_backup`, `max_calls_at_once`, `max_attempts`, `daily_ramp`, `calling_start`, `calling_end`, `calling_days`, `day_hours`, `follow_up_use_calling_hours`, `follow_up_days`, `follow_up_start`, `follow_up_end`, `detect_voicemail`, `retry_calls`, `retry_after_hours`, `retry_after_max_hours`, `missed_call_text`, `missed_call_text_words`, `new_lead_text`, `reminder_text`, `reminder_text_words`, `reminder_minutes`, `site_visit_reminder_text_words`, `site_visit_reminder_minutes`, `booking_text`, `booking_text_words`, `site_visit_booking_text_words`, `rep_booking_text`, `rep_booking_text_words`, `site_visit_rep_booking_text_words`, `callbacks`, `missed_call_callback`, `completed_call_callback`, `unknown_caller_callback`, `callback_number`, `cold_openers`, `cold_company`, `cold_city`, `cold_details`, `cold_retries`, `cold_retry_after_hours`, `cold_retry_after_max_hours`, `cold_max_attempts`, `text_opening`, `missed_call_takeover`, `missed_call_takeover_opening`, `text_follow_ups`, `no_reply_steps`, `went_quiet_steps`, `text_when`, `texting_days`, `texting_start`, `texting_end`, `handover_after_unclear`, `cold_text_openings`, `text_share_percent`, `confirmation_text`, `confirmation_minutes`, `confirmation_words`, `phone_length`, `site_visit_length`, `gap`.
+    </ParamField>
+    <ParamField body="value" type="any or null" required>
+      In the form `get_amy_settings` shows for that setting. A list replaces the whole list, so include what should stay.
+    </ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="question" type="object">
+  One question to add, reword, remove or move. Not together with changes.
+  <Expandable title="fields">
+    <ParamField body="do" type="string" required>
+      Values: `add`, `edit`, `remove`, `move`.
+    </ParamField>
+    <ParamField body="id" type="uuid">
+      From `get_amy_settings` section=questions. Not for add.
+    </ParamField>
+    <ParamField body="text" type="string">
+      add, edit: what Amy asks. At most 240 characters.
+    </ParamField>
+    <ParamField body="position" type="integer">
+      add, move: where it comes, counting from 1.
+    </ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="expected_version" type="string">
+  version from `get_amy_settings`, to be sure nobody changed it since.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+### Example
+
+```json
+{
+  "changes": [
+    { "setting": "calling_start", "value": "09:30" },
+    { "setting": "max_attempts", "value": 4 }
+  ],
+  "expected_version": "THE_VERSION_YOU_READ"
+}
+```
+
+Use the value format `get_amy_settings` shows for each setting.
+
+## set_amy_contact
+
+**Change** · Administrator, Operations
+
+Turns Amy on or off, and chooses who she contacts and how. Every change is [previewed first](/developers/making-changes).
+
+| Action | What it does |
+| --- | --- |
+| `turn_on`, `turn_off` | Turns Amy on or off. Turning her off works even during a call |
+| `set_contact` | Chooses whether she contacts new enquiries, the cold call list or the cold text list, which enquiries, and whether she calls or texts them |
+| `add_to_cold_list` | Adds up to 200 customers to the cold call or cold text list |
+| `add_stage_to_cold_list` | Adds every lead at one stage to the cold call list |
+| `clear_cold_list` | Empties a whole cold list |
+| `update_calls` | Tries again when her calls didn't take a change |
+
+- Anything that lets Amy contact more people shows the exact words she'll use and how many people it reaches, and needs the person's agreement.
+- Adding a stage to the cold call list moves every lead there to New, which can start automations. The preview names them.
+- You can't take one person off a cold list. `clear_cold_list` empties the whole list.
+
+### Parameters
+
+<ParamField body="action" type="string" required>
+  `set_contact`: choose who she contacts. `update_calls`: try again when her calls did not take a change. Values: `turn_on`, `turn_off`, `set_contact`, `add_to_cold_list`, `add_stage_to_cold_list`, `clear_cold_list`, `update_calls`.
+</ParamField>
+<ParamField body="enquiries" type="boolean">
+  `set_contact`: contact enquiries by herself.
+</ParamField>
+<ParamField body="cold_calls" type="boolean">
+  `set_contact`: call the cold call list.
+</ParamField>
+<ParamField body="cold_texts" type="boolean">
+  `set_contact`: text the cold text list.
+</ParamField>
+<ParamField body="enquiry_sources" type="string[]">
+  `set_contact`: `all_new` is every New lead, `meta_new` is new Meta leads, selected is the ones you choose. Up to 3 items.
+</ParamField>
+<ParamField body="selected_customers" type="uuid[]">
+  `set_contact`: replaces the chosen enquiries, when `enquiry_sources` includes selected. Up to 200 items.
+</ParamField>
+<ParamField body="reach" type="string">
+  `set_contact`: how she contacts enquiries. Values: `calls_only`, `texts_only`, `split`, `take_turns`.
+</ParamField>
+<ParamField body="customers" type="uuid[]">
+  `add_to_cold_list`: customer ids from `search_records` or `find_leads`, up to 200.
+</ParamField>
+<ParamField body="list" type="string">
+  `add_to_cold_list`, `clear_cold_list`: which list. Values: `calls`, `texts`.
+</ParamField>
+<ParamField body="stage" type="string">
+  `add_stage_to_cold_list`: a stage name or id from `get_amy_settings` section=`cold_list_stages`.
+</ParamField>
+<ParamField body="expected_version" type="string">
+  version from `get_amy_settings`, to be sure nobody changed it since.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+<NextGuide href="/developers/tools/automations" title="Read and change automations" />
