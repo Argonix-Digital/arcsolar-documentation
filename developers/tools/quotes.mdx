@@ -1,11 +1,14 @@
 ---
 title: "Quotes and payments"
 sidebarTitle: "Quotes and payments"
-description: "Reference for get_quotes, manage_quote, get_quote_delivery and get_payment_status."
+description: "Reference for get_quotes, manage_quote, send_quote, resend_quote, publish_quote_revision, get_quote_delivery and get_payment_status."
 icon: "file-text"
 keywords:
   - "get_quotes"
   - "manage_quote"
+  - "send_quote"
+  - "resend_quote"
+  - "publish_quote_revision"
   - "get_quote_delivery"
   - "get_payment_status"
   - "quote API"
@@ -143,7 +146,7 @@ Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-
 
 **Change** · Administrator, Operations, Sales manager, Sales
 
-Drafts, prices, sends and revises quotes. To read quotes, use [`get_quotes`](#get_quotes).
+Drafts, prices and changes quotes. It never contacts the customer: [`send_quote`](#send_quote), [`resend_quote`](#resend_quote) and [`publish_quote_revision`](#publish_quote_revision) do that. To read quotes, use [`get_quotes`](#get_quotes).
 
 **Draft**
 
@@ -154,34 +157,29 @@ Drafts, prices, sends and revises quotes. To read quotes, use [`get_quotes`](#ge
 | `set_line_price` | `draft_id` | Sets a price for this quote only (Administrator and Operations). Without a price, lists the lines |
 | `duplicate` | `quote` | Copies a quote into a new draft |
 
-**Send and change**
+**Change a sent quote**
 
 | Action | Needs | What it does |
 | --- | --- | --- |
-| `send` | `draft_id` | Emails the quote. Also needs `acknowledge: true` when you confirm |
 | `start_revision` | `quote` | Opens a draft to change a sent quote |
-| `revise` | `quote`, `reason`, `notify_customer` | Publishes the changed quote |
-| `resend` | `quote` | Sends the quote email again |
 | `mark_lost`, `restore` | `quote` | Marks a quote lost, or brings it back |
 | `archive`, `unarchive` | `quote` | Hides a quote from lists, or shows it again |
 
-Sending and changing a quote are always [previewed first](/developers/making-changes). So are solar and battery drafts. `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once. **Check `status` in each result: `preview` means nothing was saved.**
-
-If a `send` confirmation is repeated, the answer says the quote was already created and nothing was sent again. Use `get_quotes` with `view: "send_check"` to check whether the customer was emailed.
+Changing a sent quote is always [previewed first](/developers/making-changes). So are solar and battery drafts. `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once. **Check `status` in each result: `preview` means nothing was saved.**
 
 Sales representatives can use only their own quotes, and their own or unassigned customers.
 
 ### Parameters
 
-<Accordion title="All parameters (24)">
+<Accordion title="All parameters (22)">
   <ParamField body="action" type="string" required>
-    The change to make. Drafts: `create_draft`, `update_draft`, `set_line_price`. Sending and changes: send, duplicate, `start_revision`, revise, resend, `mark_lost`, restore, archive, unarchive. To change a sent quote: `start_revision`, then `update_draft` or `set_line_price` on that draft, then revise.
+    The change to make. Drafts: `create_draft`, `update_draft`, `set_line_price`, duplicate. Sent quotes: `start_revision`, `mark_lost`, restore, archive, unarchive.
   </ParamField>
   <ParamField body="quote" type="string">
-    Sent quote: its reference (e.g. JBE-10023U or EST-AB12) or id from `search_records`. For duplicate, `start_revision`, revise, resend, `mark_lost`, restore, archive, unarchive.
+    Sent quote: its reference (e.g. JBE-10023U or EST-AB12) or id from `search_records`. For duplicate, `start_revision`, `mark_lost`, restore, archive, unarchive.
   </ParamField>
   <ParamField body="draft_id" type="uuid">
-    Draft id from `get_quotes` view=drafts, `create_draft`, duplicate or `start_revision`. For `update_draft`, `set_line_price` and send; optional for revise.
+    Draft id from `get_quotes` view=drafts, `create_draft`, duplicate or `start_revision`. For `update_draft` and `set_line_price`.
   </ParamField>
   <ParamField body="customer" type="string">
     Customer id or reference (CUS-…) from `search_records`. `create_draft` needs it.
@@ -290,12 +288,6 @@ Sales representatives can use only their own quotes, and their own or unassigned
   <ParamField body="price_note" type="string">
     `set_line_price`: why the price differs (staff only). At most 1,000 characters.
   </ParamField>
-  <ParamField body="reason" type="string">
-    revise: why the quote changed, in the person's words. Kept in the quote's revision history. At most 1,000 characters.
-  </ParamField>
-  <ParamField body="notify_customer" type="boolean">
-    revise (required): true emails and texts the customer that the quote changed.
-  </ParamField>
 </Accordion>
 
 Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
@@ -317,14 +309,69 @@ Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a chan
    ```
 
 3. Confirm the preview. If `questions` comes back, answer them with `update_draft` and the latest `record_version`.
-4. Call `send` with the `draft_id`. Show the person the totals and the `acknowledgement`.
-5. Call `send` again with `confirm: true`, `acknowledge: true` and the `confirmation_token`.
+4. Call `send_quote` with the `draft_id`. Show the person the totals and the `acknowledgement`.
+5. Call `send_quote` again with `confirm: true`, `acknowledge: true` and the `confirmation_token`.
 
 ### Change a sent quote
 
-1. `start_revision` on the quote.
+1. `manage_quote` with `start_revision` on the quote.
 2. `update_draft` with the new products, and `set_line_price` with `target_total` if the customer was promised a total.
-3. `revise` with a `reason`. Set `notify_customer: true` to email and text the customer.
+3. `publish_quote_revision` with a `reason`. Set `notify_customer: true` to email and text the customer.
+
+## send_quote
+
+**Change** · Administrator, Operations, Sales manager, Sales
+
+Emails a finished draft to the customer. It may also start your quote follow-up texts. A sent quote can't be recalled.
+
+The first call sends nothing: it returns a [preview](/developers/making-changes) with the total, who it goes to and an `acknowledgement`. Confirming needs `acknowledge: true`.
+
+If you repeat a confirmation, the answer says the quote was already created and nothing was sent again. Use `get_quotes` with `view: "send_check"` to check whether the customer was emailed.
+
+### Parameters
+
+<ParamField body="draft_id" type="uuid" required>
+  The draft to send: its id from `get_quotes` view=drafts, or `manage_quote` `create_draft`.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## resend_quote
+
+**Change** · Administrator, Operations, Sales manager, Sales
+
+Emails and texts the customer the link to a quote they already have. The quote doesn't change. Each confirmed call contacts them again, so it's always [previewed first](/developers/making-changes).
+
+### Parameters
+
+<ParamField body="quote" type="string" required>
+  Sent quote: its reference (e.g. JBE-10023U or EST-AB12) or id from `search_records`.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## publish_quote_revision
+
+**Change** · Administrator, Operations, Sales manager, Sales
+
+Replaces a sent quote with its revision draft, behind the same customer link. Always [previewed first](/developers/making-changes).
+
+### Parameters
+
+<ParamField body="quote" type="string" required>
+  Sent quote: its reference (e.g. JBE-10023U or EST-AB12) or id from `search_records`.
+</ParamField>
+<ParamField body="reason" type="string" required>
+  Why the quote changed, in the person's words. Kept in the quote's revision history. At most 1,000 characters.
+</ParamField>
+<ParamField body="notify_customer" type="boolean" required>
+  true emails and texts the customer that the quote changed; false tells nobody.
+</ParamField>
+<ParamField body="draft_id" type="uuid">
+  The revision draft's id. Needed only when the quote has several.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
 
 ## get_quote_delivery
 
@@ -332,7 +379,7 @@ Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a chan
 
 Shows whether a sent quote arrived: email delivered, opened, clicked or bounced, follow-up texts, and whether the customer opened or accepted the quote page. Addresses and numbers are masked.
 
-If the email bounced, fix the address and use `manage_quote` with `action: "resend"`. If nothing was recorded, use `get_quotes` with `view: "send_check"`.
+If the email bounced, fix the address and use [`resend_quote`](#resend_quote). If nothing was recorded, use `get_quotes` with `view: "send_check"`.
 
 ### Parameters
 

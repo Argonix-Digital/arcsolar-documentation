@@ -1,11 +1,14 @@
 ---
 title: "Tasks and calendar"
 sidebarTitle: "Tasks and calendar"
-description: "Reference for get_tasks_and_calendar and manage_tasks_and_calendar."
+description: "Reference for get_tasks_and_calendar, manage_tasks_and_calendar, book_appointment, reschedule_appointment and cancel_appointment."
 icon: "calendar-check"
 keywords:
   - "get_tasks_and_calendar"
   - "manage_tasks_and_calendar"
+  - "book_appointment"
+  - "reschedule_appointment"
+  - "cancel_appointment"
   - "tasks API"
   - "appointments"
   - "booking"
@@ -104,7 +107,7 @@ Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-
 
 **Change** · Administrator, Operations, Sales manager, Sales, Finance
 
-Changes tasks, customer appointments and your own hours. Every change is [previewed first](/developers/making-changes).
+Changes tasks, your own hours and booking settings. It never contacts a customer. To book, move or cancel an appointment, use [`book_appointment`](#book_appointment), [`reschedule_appointment`](#reschedule_appointment) or [`cancel_appointment`](#cancel_appointment). Every change is [previewed first](/developers/making-changes).
 
 **Tasks**
 
@@ -116,14 +119,6 @@ Changes tasks, customer appointments and your own hours. Every change is [previe
 | `complete_task` | `task_id` | Finishes a task, with an optional `note` |
 | `cancel_task` | `task_id` | Drops a task |
 
-**Appointments**
-
-| Action | Needs | What it does |
-| --- | --- | --- |
-| `book_appointment` | `customer`, `channel`, `starts_at`, `ends_at`, `policy_version`, `availability_version` | Books a time and tells the customer |
-| `reschedule_appointment` | `appointment_id`, `starts_at`, `ends_at`, `expected_version`, `reason` | Moves it and tells the customer. It stays with the same team member |
-| `cancel_appointment` | `appointment_id`, `expected_version`, `reason` | Cancels it and tells the customer |
-
 **Hours and booking settings**
 
 | Action | Needs | What it does |
@@ -132,25 +127,25 @@ Changes tasks, customer appointments and your own hours. Every change is [previe
 | `confirm_my_availability` | | Confirms your hours are right |
 | `update_booking_settings` | `member_id`, `reason` | Changes a representative's booking rules (Administrator and Operations) |
 
-Sales representatives use their own calendar and their own or unassigned customers. Sales managers and Finance can't book appointments. To schedule an installation, use [`update_project_operations`](/developers/tools/projects#update_project_operations).
+Sales representatives use their own or unassigned customers.
 
 ### Parameters
 
-<Accordion title="All parameters (33)">
+<Accordion title="All parameters (26)">
   <ParamField body="action" type="string" required>
-    The change to make. Tasks: `create_task`, `update_task`, `reschedule_task`, `complete_task`, `cancel_task`. Customer appointments: `book_appointment`, `reschedule_appointment`, `cancel_appointment`. Your hours: `update_my_availability`, `confirm_my_availability`. A member's booking rules: `update_booking_settings`.
+    The change to make. Tasks: `create_task`, `update_task`, `reschedule_task`, `complete_task`, `cancel_task`. Your hours: `update_my_availability`, `confirm_my_availability`. A member's booking rules: `update_booking_settings`.
   </ParamField>
   <ParamField body="task_id" type="uuid">
     The task's id from `get_tasks_and_calendar`. Every task action except `create_task` needs it.
   </ParamField>
   <ParamField body="customer" type="string">
-    Customer id (uuid) or reference (CUS-…) from `search_records`. `create_task` and `book_appointment` need it. At most 100 characters.
+    Customer id (uuid) or reference (CUS-…) from `search_records`. `create_task` needs it. At most 100 characters.
   </ParamField>
   <ParamField body="owner_member_id" type="uuid">
     `create_task` and `update_task`: task owner, default you; must be an Administrator, Operations or Sales member.
   </ParamField>
   <ParamField body="title" type="string">
-    `create_task` (required) / `update_task`: task title, ≤200 characters. `book_appointment`: calendar title, default '&lt;Channel> consultation · &lt;customer>'.
+    `create_task` (required) / `update_task`: task title, ≤200 characters.
   </ParamField>
   <ParamField body="description" type="string">
     `create_task`/`update_task`: task details, ≤2,000 characters.
@@ -183,37 +178,16 @@ Sales representatives use their own calendar and their own or unassigned custome
     `complete_task`: what was done, saved on the customer's record as a note. Default: a standard completion note. At most 2,000 characters.
   </ParamField>
   <ParamField body="expected_version" type="integer">
-    Version of the task, appointment, availability or booking setting you read. Required for `reschedule_appointment` and `cancel_appointment`; elsewhere defaults to the current version.
-  </ParamField>
-  <ParamField body="appointment_id" type="uuid">
-    The appointment's id from `get_tasks_and_calendar`. `reschedule_appointment` and `cancel_appointment` need it.
+    Version of the task, availability or booking setting you read. Defaults to the current version.
   </ParamField>
   <ParamField body="member_id" type="uuid">
-    `book_appointment`: whose calendar (default you; Sales only you). `update_booking_settings`: whose rules change (required).
+    `update_booking_settings` (required): whose rules change.
   </ParamField>
   <ParamField body="channel" type="string">
-    `book_appointment` (required): how the appointment is held. `update_booking_settings`: the channel whose policy changes. Values: `onsite`, `phone`, `video`.
-  </ParamField>
-  <ParamField body="starts_at" type="datetime">
-    `book_appointment`/`reschedule_appointment` (required): exact slot `starts_at` from view=`bookable_times`.
-  </ParamField>
-  <ParamField body="ends_at" type="datetime">
-    `book_appointment`/`reschedule_appointment` (required): exact slot `ends_at` from view=`bookable_times`.
-  </ParamField>
-  <ParamField body="policy_version" type="integer">
-    `book_appointment` (required): `policy_version` from view=`bookable_times`.
-  </ParamField>
-  <ParamField body="availability_version" type="integer">
-    `book_appointment` (required): `availability_version` from view=`bookable_times`.
-  </ParamField>
-  <ParamField body="location" type="string">
-    Onsite appointments only: visit address. Defaults to the customer's recorded site address, which must match their verified site. At most 2,000 characters.
-  </ParamField>
-  <ParamField body="meeting_url" type="string">
-    Video appointments only (required for video): https meeting link.
+    `update_booking_settings`: the channel whose policy changes. Values: `onsite`, `phone`, `video`.
   </ParamField>
   <ParamField body="reason" type="string">
-    `reschedule_appointment`, `cancel_appointment` and `update_booking_settings` (required): why, kept on record. At most 1,000 characters.
+    `update_booking_settings` (required): why, kept on record. At most 1,000 characters.
   </ParamField>
   <ParamField body="weekly_hours" type="object[]">
     `update_my_availability` (required): your complete weekly hours; replaces every existing interval. Up to 56 items.
@@ -283,6 +257,47 @@ Sales representatives use their own calendar and their own or unassigned custome
 
 Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
 
+## book_appointment
+
+**Change** · Administrator, Operations, Sales
+
+Books a phone, video or onsite appointment and tells the customer. Always [previewed first](/developers/making-changes). Sales representatives book only their own calendar, for their own or unassigned customers. To book an installation, use [`schedule_installation`](/developers/tools/projects#schedule_installation).
+
+### Parameters
+
+<ParamField body="customer" type="string" required>
+  Customer id (uuid) or reference (CUS-…) from `search_records`.
+</ParamField>
+<ParamField body="channel" type="string" required>
+  How the appointment is held. Values: `onsite`, `phone`, `video`.
+</ParamField>
+<ParamField body="starts_at" type="datetime" required>
+  Exact `starts_at` of a slot from `get_tasks_and_calendar` view=`bookable_times`.
+</ParamField>
+<ParamField body="ends_at" type="datetime" required>
+  That slot's exact `ends_at`.
+</ParamField>
+<ParamField body="policy_version" type="integer" required>
+  `policy_version` from the same view=`bookable_times` result.
+</ParamField>
+<ParamField body="availability_version" type="integer" required>
+  `availability_version` from the same view=`bookable_times` result.
+</ParamField>
+<ParamField body="member_id" type="uuid">
+  Whose calendar. Default you; Sales representatives only themselves.
+</ParamField>
+<ParamField body="location" type="string">
+  Onsite only: visit address. Defaults to the customer's recorded site address, which it must match.
+</ParamField>
+<ParamField body="meeting_url" type="string">
+  Video only, and required for video: https meeting link.
+</ParamField>
+<ParamField body="title" type="string">
+  Calendar title. Default '&lt;Channel> consultation · &lt;customer>'. At most 240 characters.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
 ### Book an appointment
 
 1. Find a time with `get_tasks_and_calendar`:
@@ -291,11 +306,63 @@ Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a chan
    { "view": "bookable_times", "customer": "CUS-001042", "channel": "phone", "preferred_time": "morning" }
    ```
 
-2. Send one time to `manage_tasks_and_calendar` with `action: "book_appointment"`. Copy `starts_at`, `ends_at`, `policy_version` and `availability_version` exactly as they were returned. Video appointments also need a `meeting_url`.
+2. Send one time to `book_appointment`. Copy `starts_at`, `ends_at`, `policy_version` and `availability_version` exactly as they were returned. Video appointments also need a `meeting_url`.
 3. Show the preview, then confirm. ArcSolar texts or emails the customer and the representative.
 
 <Tip>
 Onsite searches work out driving times and can take up to 35 seconds. Use `phone` or `video` unless someone is visiting.
 </Tip>
+
+## reschedule_appointment
+
+**Change** · Administrator, Operations, Sales
+
+Moves an appointment to another free time and tells the customer. It stays with the same team member. Always [previewed first](/developers/making-changes).
+
+### Parameters
+
+<ParamField body="appointment_id" type="uuid" required>
+  The appointment's id from `get_tasks_and_calendar`.
+</ParamField>
+<ParamField body="expected_version" type="integer" required>
+  The appointment's version as you read it.
+</ParamField>
+<ParamField body="starts_at" type="datetime" required>
+  Exact `starts_at` of a slot from `get_tasks_and_calendar` view=`bookable_times`.
+</ParamField>
+<ParamField body="ends_at" type="datetime" required>
+  That slot's exact `ends_at`.
+</ParamField>
+<ParamField body="reason" type="string" required>
+  Why, kept on record. 3 to 1,000 characters.
+</ParamField>
+<ParamField body="location" type="string">
+  Onsite only: visit address. Default the current one.
+</ParamField>
+<ParamField body="meeting_url" type="string">
+  Video only: https meeting link. Default the current one.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## cancel_appointment
+
+**Change** · Administrator, Operations, Sales
+
+Cancels an appointment and tells the customer. Always [previewed first](/developers/making-changes).
+
+### Parameters
+
+<ParamField body="appointment_id" type="uuid" required>
+  The appointment's id from `get_tasks_and_calendar`.
+</ParamField>
+<ParamField body="expected_version" type="integer" required>
+  The appointment's version as you read it.
+</ParamField>
+<ParamField body="reason" type="string" required>
+  Why, kept on record. 3 to 1,000 characters.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
 
 <NextGuide href="/developers/tools/quotes" title="Work with quotes" />

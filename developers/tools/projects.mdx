@@ -1,11 +1,15 @@
 ---
 title: "Projects, job files and stock"
 sidebarTitle: "Projects and stock"
-description: "Reference for get_projects, update_project_operations, update_installed_system, upload_job_attachment, get_stock_and_orders and manage_stock_and_orders."
+description: "Reference for get_projects, update_project_operations, schedule_installation, reschedule_installation, cancel_installation, mark_installed, update_installed_system, upload_job_attachment, get_stock_and_orders and manage_stock_and_orders."
 icon: "hard-hat"
 keywords:
   - "get_projects"
   - "update_project_operations"
+  - "schedule_installation"
+  - "reschedule_installation"
+  - "cancel_installation"
+  - "mark_installed"
   - "update_installed_system"
   - "upload_job_attachment"
   - "get_stock_and_orders"
@@ -127,7 +131,7 @@ Also takes `limit`, `cursor` for [paging](/developers/mcp-server#page-through-a-
 
 **Change** · Administrator, Operations
 
-Changes a project or its installation after the sale. Every change is [previewed first](/developers/making-changes). To read projects, use [`get_projects`](#get_projects).
+Changes a project after the sale. To book, move or cancel the installation, or mark it finished, use [the installation tools](#schedule_installation). Every change is [previewed first](/developers/making-changes). To read projects, use [`get_projects`](#get_projects).
 
 **Projects**
 
@@ -138,19 +142,15 @@ Changes a project or its installation after the sale. Every change is [previewed
 | `update_checklist`, `choose_site_information` | `project` | Updates a checklist step or the site information choice |
 | `start_completion`, `confirm_completion_step` | `project` | Starts the close-out, then confirms each step |
 | `record_agreement_signed`, `skip_agreement_step` | `project` | Records a signature ArcSolar already holds, or skips the agreement step |
-| `mark_installed` | `project` | Completes every open job. **Can't be undone**, and may text the customer the final payment link |
 | `mark_lost` | `project`, `reason` | Closes the project as lost |
 
-**Installers and bookings**
+**Installers and visits**
 
 | Action | Needs | What it does |
 | --- | --- | --- |
 | `create_installer`, `update_installer` | `installer_profile` | Adds or changes an installer |
 | `update_installer_availability` | `installer` | Adds or removes capacity periods |
 | `assign_installer` | `project`, `installer` | Assigns the job. The customer isn't told |
-| `schedule_installation` | `project`, `starts_at`, `ends_at` | Books the job and texts the customer |
-| `reschedule_installation` | `project`, `starts_at`, `ends_at`, `reason` | Moves the booking and texts the customer |
-| `cancel_installation` | `project`, `reason` | Cancels the booking. The customer isn't told |
 | `book_visit` | `project`, `starts_at`, `ends_at` | Books an installation visit for a job with no booked date |
 
 **Rebates and grid**
@@ -161,8 +161,7 @@ Changes a project or its installation after the sale. Every change is [previewed
 | `rebate_evidence` | `project` | Sends rebate evidence to GreenDeal, or saves site answers |
 | `grid_application` | `project` | Tracks a grid application. Nothing is lodged with the network |
 
-- A booking goes to the installer already on the job. Naming a different one is refused. Use `assign_installer` first.
-- The preview names any automation or customer text a stage change or booking can start.
+- The preview names any automation or customer text a stage change can start.
 - Only Administrators and Operations skip agreement steps.
 - It never takes or records a payment, and doesn't send the customer agreement.
 
@@ -170,7 +169,7 @@ Changes a project or its installation after the sale. Every change is [previewed
 
 <Accordion title="All parameters (24)">
   <ParamField body="action" type="string" required>
-    What to change. Values: `move_stage`, `mark_installed`, `update_checklist`, `choose_site_information`, `start_completion`, `confirm_completion_step`, `record_agreement_signed`, `skip_agreement_step`, `update_rebate_status`, `rebate_evidence`, `grid_application`, `create_installer`, `update_installer`, `update_installer_availability`, `assign_installer`, `schedule_installation`, `reschedule_installation`, `cancel_installation`, `book_visit`, `create_project`, `mark_lost`.
+    What to change. Values: `move_stage`, `update_checklist`, `choose_site_information`, `start_completion`, `confirm_completion_step`, `record_agreement_signed`, `skip_agreement_step`, `update_rebate_status`, `rebate_evidence`, `grid_application`, `create_installer`, `update_installer`, `update_installer_availability`, `assign_installer`, `book_visit`, `create_project`, `mark_lost`.
   </ParamField>
   <ParamField body="project" type="string">
     Project id or reference such as PRJ-00042.
@@ -397,16 +396,16 @@ Changes a project or its installation after the sale. Every change is [previewed
     `update_installer_availability`: period ids from view=installer. Up to 24 items.
   </ParamField>
   <ParamField body="starts_at" type="string">
-    Booking start, for example 2026-12-03T08:00, local or with an offset.
+    `book_visit`: start, for example 2026-12-03T08:00, local or with an offset.
   </ParamField>
   <ParamField body="ends_at" type="string">
-    Booking end, within 7 days of the start.
+    `book_visit`: end, within 7 days of the start.
   </ParamField>
   <ParamField body="timezone" type="string">
     IANA name. Default: the organisation's.
   </ParamField>
   <ParamField body="reason" type="string">
-    Why. Needed to reschedule, cancel, skip an agreement step or mark lost.
+    Why. Needed to skip an agreement step or mark lost.
   </ParamField>
   <ParamField body="quote" type="string">
     `create_project`: the accepted quote's reference or id.
@@ -444,6 +443,115 @@ Changes a project or its installation after the sale. Every change is [previewed
     </Expandable>
   </ParamField>
 </Accordion>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## schedule_installation
+
+**Change** · Administrator, Operations
+
+Books the installation and texts the customer, unless they opted out. Always [previewed first](/developers/making-changes).
+
+The booking goes to the installer already on the job. Naming a different one is refused. Assign one first, with `update_project_operations` and `action: "assign_installer"`.
+
+### Parameters
+
+<ParamField body="project" type="string">
+  Project id or reference such as PRJ-00042. Needed unless `job` is given.
+</ParamField>
+<ParamField body="job" type="string">
+  Job id or JOB- reference, when the project has several jobs.
+</ParamField>
+<ParamField body="starts_at" type="string" required>
+  Start, for example 2026-12-03T08:00, local or with an offset.
+</ParamField>
+<ParamField body="ends_at" type="string" required>
+  End, within 7 days of the start.
+</ParamField>
+<ParamField body="timezone" type="string">
+  IANA name. Default: the organisation's.
+</ParamField>
+<ParamField body="installer" type="string">
+  A check on who is booked: it has to be the installer already assigned to the job.
+</ParamField>
+<ParamField body="note" type="string">
+  Internal note on the change.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## reschedule_installation
+
+**Change** · Administrator, Operations
+
+Moves the booking and texts the customer, unless they opted out. It keeps the same installer. Always [previewed first](/developers/making-changes).
+
+### Parameters
+
+<ParamField body="project" type="string">
+  Project id or reference such as PRJ-00042. Needed unless `job` is given.
+</ParamField>
+<ParamField body="job" type="string">
+  Job id or JOB- reference, when the project has several jobs.
+</ParamField>
+<ParamField body="starts_at" type="string" required>
+  Start, for example 2026-12-03T08:00, local or with an offset.
+</ParamField>
+<ParamField body="ends_at" type="string" required>
+  End, within 7 days of the start.
+</ParamField>
+<ParamField body="timezone" type="string">
+  IANA name. Default: the organisation's.
+</ParamField>
+<ParamField body="reason" type="string" required>
+  Why, kept on record. 3 to 2,000 characters.
+</ParamField>
+<ParamField body="installer" type="string">
+  A check on who is booked: it has to be the installer already assigned to the job.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## cancel_installation
+
+**Change** · Administrator, Operations
+
+Cancels the booking. **ArcSolar doesn't tell the customer**, so let them know yourself. Always [previewed first](/developers/making-changes).
+
+### Parameters
+
+<ParamField body="project" type="string">
+  Project id or reference such as PRJ-00042. Needed unless `job` is given.
+</ParamField>
+<ParamField body="job" type="string">
+  Job id or JOB- reference, when the project has several jobs.
+</ParamField>
+<ParamField body="reason" type="string" required>
+  Why, kept on record. 3 to 2,000 characters.
+</ParamField>
+<ParamField body="installer" type="string">
+  A check on who is booked: it has to be the installer already assigned to the job.
+</ParamField>
+
+Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
+
+## mark_installed
+
+**Change** · Administrator, Operations
+
+Records that the installer has finished, and completes every open job on the project. It **can't be undone**, and may text the customer the final payment link. Always [previewed first](/developers/making-changes), and confirming needs `acknowledge: true`.
+
+### Parameters
+
+<ParamField body="project" type="string">
+  Project id or reference such as PRJ-00042. Needed unless `job` is given.
+</ParamField>
+<ParamField body="job" type="string">
+  Job id or JOB- reference, when the project has several jobs.
+</ParamField>
+<ParamField body="note" type="string">
+  Internal note on the change.
+</ParamField>
 
 Also takes `confirm`, `confirmation_token`, `acknowledge` for [confirming a change](/developers/making-changes).
 
