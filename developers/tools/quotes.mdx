@@ -165,7 +165,7 @@ Drafts, prices and changes quotes. It never contacts the customer: [`send_quote`
 | `mark_lost`, `restore` | `quote` | Marks a quote lost, or brings it back |
 | `archive`, `unarchive` | `quote` | Hides a quote from lists, or shows it again |
 
-Changing a sent quote is always [previewed first](/developers/making-changes). So are solar and battery drafts. `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once. **Check `status` in each result: `preview` means nothing was saved.**
+Marking a quote lost, restoring it and archiving it are always [previewed first](/developers/making-changes). So are solar and battery drafts. `start_revision`, `duplicate`, `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once. **Check `status` in each result: `preview` means nothing was saved.**
 
 Sales representatives can use only their own quotes, and their own or unassigned customers.
 
