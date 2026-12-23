@@ -104,7 +104,7 @@ A preview lists the automations and built-in texts a change can start, such as m
 | --- | --- |
 | [`import_leads`](/developers/tools/leads#import_leads) | The first call is a dry run that checks every row, then `confirm` and `confirmation_token` |
 | [`upsert_catalogue_pricing`](/developers/tools/catalogue#upsert_catalogue_pricing) | Uses `dry_run: false` and `confirm_token` |
-| [`manage_quote`](/developers/tools/quotes#manage_quote) | Solar and battery drafts need a preview. `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once |
+| [`manage_quote`](/developers/tools/quotes#manage_quote) | Solar and battery drafts need a preview. `start_revision`, `duplicate`, `set_line_price`, and drafts with an EV charger, heat pump or air conditioner, save at once |
 | [`update_leads_in_bulk`](/developers/tools/leads#update_leads_in_bulk) | Each lead is saved on its own. Leads that changed since the preview are left out and named |
 | [`upload_job_attachment`](/developers/tools/projects#upload_job_attachment) | Uploads at once. The same file with the same details is saved once |
 

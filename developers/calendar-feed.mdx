@@ -51,6 +51,6 @@ Save the `ETag` header and send it back as `If-None-Match`, so you only download
 curl -i "$ARCSOLAR_CALENDAR_URL" -H 'If-None-Match: "THE_ETAG"'
 ```
 
-To create or move appointments, use [`manage_tasks_and_calendar`](/developers/tools/tasks-and-calendar).
+To book or move appointments, use [`book_appointment`](/developers/tools/tasks-and-calendar#book_appointment) and [`reschedule_appointment`](/developers/tools/tasks-and-calendar#reschedule_appointment).
 
 <NextGuide href="/delivery/calendar" title="Use the ArcSolar calendar" />

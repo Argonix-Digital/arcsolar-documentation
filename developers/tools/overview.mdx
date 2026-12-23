@@ -1,7 +1,7 @@
 ---
 title: "Tool reference"
 sidebarTitle: "All tools"
-description: "All 42 ArcSolar API tools, what each one does and which roles can use it."
+description: "All 52 ArcSolar API tools, what each one does and which roles can use it."
 icon: "wrench"
 keywords:
   - "tools"
@@ -57,14 +57,20 @@ Having access to a tool doesn't mean a role can use every action in it. Each per
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
 | [`get_tasks_and_calendar`](/developers/tools/tasks-and-calendar#get_tasks_and_calendar) | See tasks, calendars, free times and booking settings | Read | Administrator, Operations, Sales manager, Sales, Finance |
-| [`manage_tasks_and_calendar`](/developers/tools/tasks-and-calendar#manage_tasks_and_calendar) | Change tasks, appointments, availability and booking settings | Change | Administrator, Operations, Sales manager, Sales, Finance |
+| [`manage_tasks_and_calendar`](/developers/tools/tasks-and-calendar#manage_tasks_and_calendar) | Change tasks, availability and booking settings | Change | Administrator, Operations, Sales manager, Sales, Finance |
+| [`book_appointment`](/developers/tools/tasks-and-calendar#book_appointment) | Book a customer appointment | Change | Administrator, Operations, Sales |
+| [`reschedule_appointment`](/developers/tools/tasks-and-calendar#reschedule_appointment) | Move a customer appointment | Change | Administrator, Operations, Sales |
+| [`cancel_appointment`](/developers/tools/tasks-and-calendar#cancel_appointment) | Cancel a customer appointment | Change | Administrator, Operations, Sales |
 
 ## Quotes and payments
 
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
 | [`get_quotes`](/developers/tools/quotes#get_quotes) | List, search and open quotes, and find out why one won't send | Read | Administrator, Operations, Sales manager, Sales, Finance, External marketing |
-| [`manage_quote`](/developers/tools/quotes#manage_quote) | Draft, price, send and revise quotes | Change | Administrator, Operations, Sales manager, Sales |
+| [`manage_quote`](/developers/tools/quotes#manage_quote) | Draft, price and change quotes | Change | Administrator, Operations, Sales manager, Sales |
+| [`send_quote`](/developers/tools/quotes#send_quote) | Email a finished quote to the customer | Change | Administrator, Operations, Sales manager, Sales |
+| [`resend_quote`](/developers/tools/quotes#resend_quote) | Send a quote's link again | Change | Administrator, Operations, Sales manager, Sales |
+| [`publish_quote_revision`](/developers/tools/quotes#publish_quote_revision) | Replace a sent quote with a changed one | Change | Administrator, Operations, Sales manager, Sales |
 | [`get_quote_delivery`](/developers/tools/quotes#get_quote_delivery) | Check whether a quote arrived and was opened | Read | Administrator, Operations, Sales manager, Sales, Finance |
 | [`get_payment_status`](/developers/tools/quotes#get_payment_status) | Check whether a deposit was paid | Read | Administrator, Operations, Sales manager, Sales, Finance |
 
@@ -73,7 +79,11 @@ Having access to a tool doesn't mean a role can use every action in it. Each per
 | Tool | Use it to | Access | Roles |
 | --- | --- | --- | --- |
 | [`get_projects`](/developers/tools/projects#get_projects) | See projects, their steps, files and equipment, installers and your own jobs | Read | Administrator, Operations, Sales manager, Sales, Finance, Installer |
-| [`update_project_operations`](/developers/tools/projects#update_project_operations) | Change projects, installers, bookings, rebates and grid applications | Change | Administrator, Operations |
+| [`update_project_operations`](/developers/tools/projects#update_project_operations) | Change projects, installers, rebates and grid applications | Change | Administrator, Operations |
+| [`schedule_installation`](/developers/tools/projects#schedule_installation) | Book an installation | Change | Administrator, Operations |
+| [`reschedule_installation`](/developers/tools/projects#reschedule_installation) | Move an installation | Change | Administrator, Operations |
+| [`cancel_installation`](/developers/tools/projects#cancel_installation) | Cancel an installation | Change | Administrator, Operations |
+| [`mark_installed`](/developers/tools/projects#mark_installed) | Record that an installation is finished | Change | Administrator, Operations |
 | [`update_installed_system`](/developers/tools/projects#update_installed_system) | Correct installed equipment and record warranties | Change | Administrator, Operations |
 | [`upload_job_attachment`](/developers/tools/projects#upload_job_attachment) | Add files and photos to a job | Change | Administrator, Operations, Sales manager, Sales, Finance, Installer |
 | [`get_stock_and_orders`](/developers/tools/projects#get_stock_and_orders) | See stock, purchase orders and suppliers | Read | Administrator, Operations, Finance |
