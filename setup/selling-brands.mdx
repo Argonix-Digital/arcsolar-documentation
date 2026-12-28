@@ -68,11 +68,20 @@ Each unmet check has a link to the screen that fixes it. Extra logos, fonts and 
 
 ## What an additional brand can and cannot do today
 
-Reps can save quote drafts under an additional brand once it's active. Sending a quote also needs the brand's agreement to be published. Until then, the quote builder shows:
+**An additional brand can send quotes once its agreement is published.** Until then, reps can save quote drafts under it but can't send them. The quote builder shows:
 
 > Draft preparation is available. Sending requires this brand's approved documents and issuance setup.
 
-Publish the agreement in [Agreements](/setup/selling-contract), then try again.
+To send a quote under an additional brand:
+
+- **Multiple selling brands** is on and the brand is active.
+- The brand's agreement is published in [Agreements](/setup/selling-contract). If someone changed the wording or supplier details since, publish it again.
+- The products in the quote have published prices in the [brand's price book](/setup/price-books).
+- The person sending has [selling access](#who-may-use-which-brand).
+
+Revising a sent quote needs the same things. Quotes you've already sent keep the agreement they were sent with, so customers can still accept them.
+
+If a message stops you sending, see [Why can I not send a quote under my additional brand?](/reference/selling-brands-faq)
 
 ## Who may use which brand
 
@@ -96,7 +105,7 @@ Selling access decides which brand someone can quote under. It doesn't change wh
 To turn off **Multiple selling brands**, first resolve every additional-brand draft and preparing revision. The screen tells you how many are left.
 
 <Visibility for="agents">
-  Additional-brand sending: `private.selling_brand_alternate_writes_ready(p_operation)` was redefined in `20261002063611_selling_document_presentation_independence.sql` and now returns `true` for `draft.save`, `opportunity.assign`, `quote.create`, `quote.revise` and `quote.deliver`. `alternateIssuanceReady` comes from `get_selling_brand_context`. Sending is still refused unless `canIssueSellingQuoteDocument` passes, which needs `documentKind === "approved"` (a published agreement revision). The role rule is `private.role_sells_every_brand`: administrator, operations, team_leader (Sales manager), developer, finance (`20261104190000_team_leader_access.sql`). The Selling brands screen is `BrandDirectory` in `src/components/selling-brands/selling-brand-settings.tsx`; it is no longer shown on Appearance defaults, which links to it instead.
+  Additional-brand sending: `private.selling_brand_alternate_writes_ready(p_operation)` was redefined in `20261002063611_selling_document_presentation_independence.sql` and now returns `true` for `draft.save`, `opportunity.assign`, `quote.create`, `quote.revise` and `quote.deliver`. `alternateIssuanceReady` comes from `get_selling_brand_context`. Sending is still refused unless `canIssueSellingQuoteDocument` passes, which needs `documentKind === "approved"` (a published agreement revision). `private.current_selling_quote_document` stops returning that revision when the saved draft's terms or supplier details differ from it, until the draft is published; logo, colour and font changes don't count. Acceptance and email dispatch use `private.assert_retained_selling_offer`, which checks the revision the quote was sent with. The role rule is `private.role_sells_every_brand`: administrator, operations, team_leader (Sales manager), developer, finance (`20261104190000_team_leader_access.sql`). The Selling brands screen is `BrandDirectory` in `src/components/selling-brands/selling-brand-settings.tsx`; it is no longer shown on Appearance defaults, which links to it instead.
 </Visibility>
 
 <NextGuide href="/setup/branding" title="Branding" />

@@ -85,11 +85,20 @@ The workspace's card answers this directly: *"All brands use the workspace's exi
 
 <Accordion title={"Why can I not send a quote under my additional brand?"}>
 
-The brand's agreement isn't published yet. Reps can save drafts under an additional brand straight away, but sending needs a published agreement. Until then the quote shows:
+An additional brand can send quotes once its agreement is published. Until then, reps can save quote drafts under it but can't send them. The workspace owner or a developer publishes the agreement in [Agreements](/setup/selling-contract).
 
-*"Draft preparation is available. Sending requires this brand's approved documents and issuance setup."*
+Find the message you see:
 
-Publish the agreement in [Agreements](/setup/selling-contract), then try again. Also check the brand shows **Ready to sell**. See [Check the brand is ready](/setup/selling-brands#check-the-brand-is-ready).
+| Message | What to do |
+| --- | --- |
+| *"Draft preparation is available. Sending requires this brand's approved documents and issuance setup."* | Publish the brand's agreement. |
+| *"Approve this brand's document settings before sending."* | The agreement has never been published. Publish it. |
+| *"This brand's agreement terms or supplier details changed. Review and publish its document in Retailer Settings → Documents before sending."* | Someone changed the agreement after it was published. Check the changes, then publish it again. That screen is now **Settings → Agreements**. |
+| *"This brand's document approval could not be verified. Review its document settings before sending."* | Reload the quote. If the message stays, check that the agreement is published, then contact support. |
+| *"Publish this brand's customer document and confirm selling access before sending."* | Publish the agreement. Then check that you have [selling access](/setup/selling-brands#who-may-use-which-brand) to the brand. |
+| *"This brand can save drafts. Sending becomes available after its document and issuance setup is ready."* | Publish the agreement, reload the quote and send again. |
+
+Your draft is kept while you fix this. Also check the brand shows **Ready to sell**. See [Check the brand is ready](/setup/selling-brands#check-the-brand-is-ready).
 
 </Accordion>
 
