@@ -60,7 +60,9 @@ If **Roof Vision** says **Roof Vision is not enabled**, your company is on Spark
 
 Every company has one **original selling brand**. You can add more, each with its own price book, contract, logo and fonts.
 
-**An additional brand can save quote drafts, but it cannot send a quote yet.** No role or setting changes this. If you try, you see **This selling brand is not ready to issue**. See [Selling brands FAQ](/reference/selling-brands-faq).
+**An additional brand can send quotes once its agreement is published.** Until then, reps can save quote drafts under it but can't send them. The workspace owner or a developer publishes the agreement in [Agreements](/setup/selling-contract).
+
+See [What an additional brand can and cannot do today](/setup/selling-brands#what-an-additional-brand-can-and-cannot-do-today). If a message stops you sending, see the [Selling brands FAQ](/reference/selling-brands-faq).
 
 ## Apps
 
@@ -77,6 +79,6 @@ Every company has one **original selling brand**. You can add more, each with it
 - Customer visibility: Sales representative sees assigned or unassigned customers; Sales manager sees approved reps' customers; External marketing sees shared records; Technician sees none in the main app; other roles see all.
 - Default landing page: Inbox for most roles, `/work` for Technician, Reporting (lead management) for External marketing.
 - **Agent** is shown only when enabled for the workspace. **Amy** only when the setter is enabled and the role has access (Administrator, Operations, Developer). **Selling intelligence** is a disabled **Soon** row for every role except Developer.
-- Additional selling brands cannot issue quotes. Send is refused with "This selling brand is not ready to issue" in the builder, or "This brand can save drafts. Sending becomes available after its document and issuance setup is ready." from the server. Revising an issued quote and delivering an accepted offer are blocked the same way. This is enforced in the database; it is not a permission or setup step.
+- Additional selling brands can issue quotes once the brand's agreement is published. The brand must also be active, **Multiple selling brands** must be on, and the sender needs selling access. Revising a sent quote needs the same, including a current published agreement. Delivering an offer that was already issued is open too: it checks the sender's brand access and the agreement version the quote was issued with. Without a published agreement the server refuses to send with "This brand can save drafts. Sending becomes available after its document and issuance setup is ready."
 - ArcSolar Mobile for iPhone is live (App Store, version 1.0.1, 25 November 2026); the account menu has **Download iOS app**. There is no Android app. The desktop app entry is disabled with **Coming soon**.
 </Visibility>
